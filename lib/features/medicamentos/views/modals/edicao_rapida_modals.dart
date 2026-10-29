@@ -8,6 +8,7 @@ import '../../domain/estoque_dose_calculator.dart';
 import '../../domain/schedule_calculator.dart';
 import '../../models/medicamento.dart';
 import '../../repositories/medicamento_repository.dart';
+import '../../../../core/services/alarme_scheduler.dart';
 
 /// Exibe um container base de ModalBottomSheet para edição rápida de uma seção
 /// específica de um [Medicamento], utilizando [CadastroMedicamentoBloc].
@@ -31,6 +32,7 @@ Future<Medicamento?> mostrarModalEdicaoRapidaBase(
       return BlocProvider(
         create: (_) => CadastroMedicamentoBloc(
           repository: repository,
+          alarmeScheduler: AlarmeScheduler.instance,
           medicamentoInicial: medicamento,
         ),
         child: _ModalEdicaoRapidaContainer(

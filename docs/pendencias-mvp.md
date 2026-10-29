@@ -41,15 +41,14 @@
 
 ## 🟠 Épico 2 — Alertas Gentis e Seguros
 
-### 2.1 — Notificações locais com botões de ação
-- **Status:** `flutter_local_notifications` está no `pubspec.yaml`, mas **não há nenhum código de notificação** (não existe `lib/core/services/`).
-- **Falta:**
-  - `NotificationService` em `lib/core/services/`: inicialização, permissões (Android 13+/iOS) e agendamento.
-  - Agendar lembrete para cada horário de cada medicamento ativo (respeitando `estaAtivoNaData`).
-  - Notificação com 3 ações: **"Tomei"**, **"Adiar 15 min"**, **"Pular"**.
-  - Reprogramar lembretes ao criar/editar/excluir medicamento e ao reagendar/adiar/pular.
-  - Linguagem gentil — sem tom de cobrança.
-- **Extras necessários:** tratamento de `exactAlarm`/permissões no Android (SCHEDULE_EXACT_ALARM, battery optimization).
+### 2.1 — Notificações locais com botões de ação — ✅ ENTREGUE (feature 003-alarme-sonoro-medicamentos)
+- **Status:** implementado em `lib/core/services/` (`NotificationService`, `AlarmeScheduler`, `NotificacaoAcoesRouter`, `AlarmeInappService`) + `lib/features/alarme/`.
+- **Entregue:**
+  - `NotificationService` com canal `alarme_doses` (`AudioAttributesUsage.alarm`) e agendamento exato (`exactAllowWhileIdle`); fallback `inexactAllowWhileIdle` quando a permissão exata é negada.
+  - Permissões Android: `POST_NOTIFICATIONS` runtime, `SCHEDULE_EXACT_ALARM`, `VIBRATE`, `RECEIVE_BOOT_COMPLETED` + receivers do plugin para reagendamento pós-reboot (research R2/R8 — sem `USE_EXACT_ALARM`).
+  - Alarme por horário exceto doses tomadas/puladas/silenciadas; reagendamento ao criar/editar/excluir medicamento, ao tocar dose e ao configurar som.
+  - Ações na notificação: **"Tomei"** (registra todo o grupo, respeitando a dose dupla) e **"Adiar 15 min"** (repetível, sem limite no app aberto; cadeia no background limitada a ~1 h/12 rodadas — research R3).
+  - Tela cheia in-app com som (60 s, re-toque a cada 5 min, sem limite) e sons gentis configuráveis (`padrao`/`suave`/`sino`), pt-BR sem tom de cobrança.
 
 ### 2.2 — Prevenção de dose dupla
 - **Falta:**

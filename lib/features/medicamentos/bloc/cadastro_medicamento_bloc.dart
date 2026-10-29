@@ -1,6 +1,10 @@
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
+
+import '../../../core/services/alarme_scheduler.dart';
 
 import '../domain/schedule_calculator.dart';
 import '../models/medicamento.dart';
@@ -13,9 +17,11 @@ part 'cadastro_medicamento_state.dart';
 class CadastroMedicamentoBloc
     extends Bloc<CadastroMedicamentoEvent, CadastroMedicamentoState> {
   final MedicamentoRepository _repository;
+  final AlarmeScheduler? alarmeScheduler;
 
   CadastroMedicamentoBloc({
     MedicamentoRepository? repository,
+    this.alarmeScheduler,
     Medicamento? medicamentoInicial,
   })  : _repository = repository ?? MedicamentoRepositorySqflite(),
         super(
@@ -190,6 +196,8 @@ class CadastroMedicamentoBloc
 
       try {
         await _repository.save(state.toMedicamento());
+        // Medição criada/editada muda a agenda de hoje (FR-002).
+        unawaited(alarmeScheduler?.reagendarHoje());
         emit(state.copyWith(isSubmitting: false, isSuccess: true));
       } catch (e) {
         emit(state.copyWith(

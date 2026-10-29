@@ -8,6 +8,7 @@ import 'etapas/etapa_estoque_instrucoes.dart';
 import 'etapas/etapa_frequencia.dart';
 import 'etapas/etapa_horarios.dart';
 import 'etapas/etapa_nome_forma.dart';
+import '../../../core/services/alarme_scheduler.dart';
 
 class CadastroMedicamentoPage extends StatelessWidget {
   const CadastroMedicamentoPage({
@@ -27,6 +28,7 @@ class CadastroMedicamentoPage extends StatelessWidget {
     return BlocProvider(
       create: (_) => CadastroMedicamentoBloc(
         repository: repository,
+        alarmeScheduler: AlarmeScheduler.instance,
         medicamentoInicial: medicamentoInicial,
       ),
       child: const _CadastroMedicamentoView(),

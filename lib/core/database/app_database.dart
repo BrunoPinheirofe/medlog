@@ -7,7 +7,7 @@ class AppDatabase {
   AppDatabase._();
 
   static const String databaseName = 'medlog.db';
-  static const int databaseVersion = 4;
+  static const int databaseVersion = 5;
 
   static Future<Database>? _instance;
 
@@ -74,6 +74,7 @@ class AppDatabase {
     ''');
 
     await _createRegistrosDoseTable(db);
+    await _migrateV4ParaV5(db);
   }
 
   static Future<void> _createRegistrosDoseTable(Database db) async {
@@ -117,6 +118,23 @@ class AppDatabase {
     if (oldVersion < 4 && newVersion >= 4) {
       await _migrateV3ParaV4(db);
     }
+    if (oldVersion < 5 && newVersion >= 5) {
+      await _migrateV4ParaV5(db);
+    }
+  }
+
+  /// v4→v5: tabela de configurações do alarme de medicamentos (linha única).
+  static Future<void> _migrateV4ParaV5(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS alarme_config (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        som TEXT NOT NULL DEFAULT 'padrao',
+        habilitado INTEGER NOT NULL DEFAULT 1
+      );
+    ''');
+    await db.execute('''
+      INSERT OR IGNORE INTO alarme_config (id, som, habilitado) VALUES (1, 'padrao', 1);
+    ''');
   }
 
   static Future<void> _migrateV3ParaV4(Database db) async {

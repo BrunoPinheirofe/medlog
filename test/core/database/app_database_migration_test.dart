@@ -169,7 +169,7 @@ void main() {
 
     await AppDatabase.migrate(db, 3, 4);
 
-    expect(AppDatabase.databaseVersion, 4);
+    expect(AppDatabase.databaseVersion, greaterThanOrEqualTo(4));
 
     final medRows = await db.query('medicamentos', where: 'id = ?', whereArgs: ['med-v3']);
     expect(medRows, hasLength(1));
@@ -199,6 +199,78 @@ void main() {
     // Idempotência: chamar migrate(db, 4, 4) não falha nem duplica linhas
     await AppDatabase.migrate(db, 4, 4);
     expect(await db.query('medicamentos'), hasLength(1));
+
+    await db.close();
+  });
+
+  test('migra da versão 4 para a versão 5 criando alarme_config com defaults (idempotente)',
+      () async {
+    final db = await databaseFactory.openDatabase(
+      inMemoryDatabasePath,
+      options: OpenDatabaseOptions(
+        version: 4,
+        onConfigure: AppDatabase.configureForeignKeys,
+        onCreate: (db, _) async {
+          await db.execute('''
+            CREATE TABLE medicamentos (
+              id TEXT PRIMARY KEY,
+              nome TEXT NOT NULL,
+              forma TEXT NOT NULL,
+              frequencia TEXT NOT NULL,
+              dose_valor REAL,
+              dose_unidade TEXT,
+              cor_hex INTEGER,
+              uso_continuo INTEGER NOT NULL DEFAULT 1,
+              duracao_dias INTEGER,
+              data_inicio TEXT,
+              instrucoes TEXT,
+              intervalo_horas INTEGER,
+              estoque_atual REAL NOT NULL DEFAULT 0,
+              estoque_minimo INTEGER NOT NULL DEFAULT 5,
+              foto_url TEXT,
+              criado_em INTEGER NOT NULL,
+              atualizado_em INTEGER NOT NULL
+            );
+          ''');
+          await db.execute('''
+            CREATE TABLE medicamento_horarios (
+              medicamento_id TEXT NOT NULL REFERENCES medicamentos(id) ON DELETE CASCADE,
+              hora TEXT NOT NULL,
+              ordem INTEGER NOT NULL,
+              UNIQUE (medicamento_id, hora)
+            );
+          ''');
+          await db.execute('''
+            CREATE TABLE registros_dose (
+              id TEXT PRIMARY KEY,
+              medicamento_id TEXT NOT NULL REFERENCES medicamentos(id) ON DELETE CASCADE,
+              data TEXT NOT NULL,
+              horario TEXT NOT NULL,
+              status TEXT NOT NULL,
+              silenciada INTEGER NOT NULL DEFAULT 0,
+              extra INTEGER NOT NULL DEFAULT 0,
+              estoque_consumido REAL NOT NULL DEFAULT 0,
+              registrado_em INTEGER NOT NULL
+            );
+          ''');
+        },
+      ),
+    );
+
+    await AppDatabase.migrate(db, 4, AppDatabase.databaseVersion);
+
+    final rows = await db.query('alarme_config');
+    expect(rows, hasLength(1));
+    expect(rows.first['id'], 1);
+    expect(rows.first['som'], 'padrao');
+    expect(rows.first['habilitado'], 1);
+
+    // Idempotência: migrar de novo não duplica nem perde valores alterados.
+    await db.update('alarme_config', {'som': 'sino'}, where: 'id = 1');
+    await AppDatabase.migrate(db, 5, AppDatabase.databaseVersion);
+    final depois = await db.query('alarme_config');
+    expect(depois, hasLength(1));
+    expect(depois.first['som'], 'sino');
 
     await db.close();
   });

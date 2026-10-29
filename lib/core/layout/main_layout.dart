@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../features/alarme/views/alarme_config_page.dart';
 import '../../features/medicamentos/medicamentos_page.dart';
 import '../../features/doses/doses_page.dart';
 import '../../features/checkin/checkin_page.dart';
@@ -33,6 +34,19 @@ class _MainLayoutState extends State<MainLayout> {
       appBar: AppBar(
         title: Text(_titles[_currentIndex]),
         centerTitle: false,
+        actions: [
+          IconButton(
+            key: const Key('btn_config_alarme'),
+            icon: const Icon(Icons.settings_outlined),
+            tooltip: 'Alarme de medicamentos',
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => const AlarmeConfigPage(),
+              ),
+            ),
+          ),
+        ],
       ),
       body: pages[_currentIndex],
       floatingActionButton: FloatingActionButton.extended(

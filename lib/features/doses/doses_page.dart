@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/services/alarme_scheduler.dart';
 import '../medicamentos/domain/estoque_dose_calculator.dart';
 import '../medicamentos/domain/schedule_calculator.dart';
 import '../medicamentos/models/medicamento.dart';
@@ -15,11 +16,13 @@ class DosesPage extends StatelessWidget {
     super.key,
     this.medicamentoRepository,
     this.doseRepository,
+    this.alarmeScheduler,
     this.dataInicial,
   });
 
   final MedicamentoRepository? medicamentoRepository;
   final DoseRepository? doseRepository;
+  final AlarmeScheduler? alarmeScheduler;
   final DateTime? dataInicial;
 
   @override
@@ -28,6 +31,7 @@ class DosesPage extends StatelessWidget {
       create: (_) => DosesBloc(
         medicamentoRepository: medicamentoRepository,
         doseRepository: doseRepository,
+        alarmeScheduler: alarmeScheduler ?? AlarmeScheduler.instance,
         dataInicial: dataInicial,
       )..add(const LoadDosesDia()),
       child: _DosesView(medicamentoRepository: medicamentoRepository),

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/services/alarme_scheduler.dart';
 import 'bloc/medicamentos_bloc.dart';
 import 'domain/estoque_dose_calculator.dart';
 import 'models/medicamento.dart';
@@ -19,7 +20,10 @@ class MedicamentosPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => MedicamentosBloc(repository: repository)..add(LoadMedicamentos()),
+      create: (_) => MedicamentosBloc(
+        repository: repository,
+        alarmeScheduler: AlarmeScheduler.instance,
+      )..add(LoadMedicamentos()),
       child: _MedicamentosView(repository: repository),
     );
   }

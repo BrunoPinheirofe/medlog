@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +11,7 @@ import '../../medicamentos/repositories/medicamento_repository_sqflite.dart';
 import '../models/registro_dose.dart';
 import '../repositories/dose_repository.dart';
 import '../repositories/dose_repository_sqflite.dart';
+import '../../../core/services/alarme_scheduler.dart';
 
 part 'doses_event.dart';
 part 'doses_state.dart';
@@ -17,6 +20,7 @@ class DosesBloc extends Bloc<DosesEvent, DosesState> {
   DosesBloc({
     MedicamentoRepository? medicamentoRepository,
     DoseRepository? doseRepository,
+    this.alarmeScheduler,
     DateTime? dataInicial,
   })  : _medicamentoRepository = medicamentoRepository ?? MedicamentoRepositorySqflite(),
         _doseRepository = doseRepository ?? DoseRepositorySqflite(),
@@ -52,6 +56,7 @@ class DosesBloc extends Bloc<DosesEvent, DosesState> {
           silenciada: !event.item.silenciada,
         );
         await _carregarDia(state.dataSelecionada, emit);
+        unawaited(alarmeScheduler?.reagendarDia(state.dataSelecionada));
       } catch (e) {
         emit(state.copyWith(
           status: DosesStatus.failure,
@@ -75,6 +80,7 @@ class DosesBloc extends Bloc<DosesEvent, DosesState> {
           );
         }
         await _carregarDia(state.dataSelecionada, emit);
+        unawaited(alarmeScheduler?.reagendarDia(state.dataSelecionada));
       } catch (e) {
         emit(state.copyWith(
           status: DosesStatus.failure,
@@ -93,6 +99,7 @@ class DosesBloc extends Bloc<DosesEvent, DosesState> {
           horario: horario,
         );
         await _carregarDia(state.dataSelecionada, emit);
+        unawaited(alarmeScheduler?.reagendarDia(state.dataSelecionada));
       } catch (e) {
         emit(state.copyWith(
           status: DosesStatus.failure,
@@ -108,6 +115,7 @@ class DosesBloc extends Bloc<DosesEvent, DosesState> {
           medicamentoId: event.medicamentoId,
         );
         await _carregarDia(state.dataSelecionada, emit);
+        unawaited(alarmeScheduler?.reagendarDia(state.dataSelecionada));
       } catch (e) {
         emit(state.copyWith(
           status: DosesStatus.failure,
@@ -119,6 +127,7 @@ class DosesBloc extends Bloc<DosesEvent, DosesState> {
 
   final MedicamentoRepository _medicamentoRepository;
   final DoseRepository _doseRepository;
+  final AlarmeScheduler? alarmeScheduler;
 
   static DateTime _normalizarData(DateTime d) => DateTime(d.year, d.month, d.day);
 
@@ -138,6 +147,7 @@ class DosesBloc extends Bloc<DosesEvent, DosesState> {
         novoStatus: novoStatus,
       );
       await _carregarDia(state.dataSelecionada, emit);
+      unawaited(alarmeScheduler?.reagendarDia(state.dataSelecionada));
     } catch (e) {
       emit(state.copyWith(
         status: DosesStatus.failure,
