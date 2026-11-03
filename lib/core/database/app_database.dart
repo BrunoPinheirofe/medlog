@@ -7,7 +7,7 @@ class AppDatabase {
   AppDatabase._();
 
   static const String databaseName = 'medlog.db';
-  static const int databaseVersion = 5;
+  static const int databaseVersion = 6;
 
   static Future<Database>? _instance;
 
@@ -75,6 +75,7 @@ class AppDatabase {
 
     await _createRegistrosDoseTable(db);
     await _migrateV4ParaV5(db);
+    await _migrateV5ParaV6(db);
   }
 
   static Future<void> _createRegistrosDoseTable(Database db) async {
@@ -121,6 +122,43 @@ class AppDatabase {
     if (oldVersion < 5 && newVersion >= 5) {
       await _migrateV4ParaV5(db);
     }
+    if (oldVersion < 6 && newVersion >= 6) {
+      await _migrateV5ParaV6(db);
+    }
+  }
+
+  /// v5→v6: tabelas de check-in diário de sintomas e efeitos colaterais.
+  static Future<void> _migrateV5ParaV6(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS checkins (
+        id TEXT PRIMARY KEY,
+        data TEXT NOT NULL UNIQUE,
+        humor INTEGER,
+        ansiedade INTEGER,
+        foco INTEGER,
+        energia INTEGER,
+        qualidade_sono INTEGER,
+        notas TEXT,
+        criado_em INTEGER NOT NULL,
+        atualizado_em INTEGER NOT NULL
+      );
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_checkins_data ON checkins(data);',
+    );
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS checkin_efeitos_colaterais (
+        id TEXT PRIMARY KEY,
+        checkin_id TEXT NOT NULL REFERENCES checkins(id) ON DELETE CASCADE,
+        nome TEXT NOT NULL,
+        intensidade TEXT NOT NULL,
+        UNIQUE(checkin_id, nome)
+      );
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_checkin_efeitos_checkin_id ON checkin_efeitos_colaterais(checkin_id);',
+    );
   }
 
   /// v4→v5: tabela de configurações do alarme de medicamentos (linha única).

@@ -274,5 +274,74 @@ void main() {
 
     await db.close();
   });
+
+  test('migra da versão 5 para a versão 6 criando checkins e checkin_efeitos_colaterais', () async {
+    final db = await databaseFactory.openDatabase(
+      inMemoryDatabasePath,
+      options: OpenDatabaseOptions(
+        version: 5,
+        onConfigure: AppDatabase.configureForeignKeys,
+        onCreate: (db, _) async {
+          await db.execute('''
+            CREATE TABLE alarme_config (
+              id INTEGER PRIMARY KEY CHECK (id = 1),
+              som TEXT NOT NULL DEFAULT 'padrao',
+              habilitado INTEGER NOT NULL DEFAULT 1
+            );
+          ''');
+          await db.execute(
+            "INSERT INTO alarme_config (id, som, habilitado) VALUES (1, 'suave', 0);",
+          );
+        },
+      ),
+    );
+
+    await AppDatabase.migrate(db, 5, AppDatabase.databaseVersion);
+
+    // Tabelas criadas
+    await db.insert('checkins', {
+      'id': 'chk-1',
+      'data': '2026-11-03',
+      'humor': 4,
+      'ansiedade': 2,
+      'foco': 3,
+      'energia': 4,
+      'qualidade_sono': 5,
+      'notas': 'Dia produtivo',
+      'criado_em': 1730640000000,
+      'atualizado_em': 1730640000000,
+    });
+
+    await db.insert('checkin_efeitos_colaterais', {
+      'id': 'ef-1',
+      'checkin_id': 'chk-1',
+      'nome': 'Boca seca',
+      'intensidade': 'leve',
+    });
+
+    final checkinRows = await db.query('checkins', where: 'id = ?', whereArgs: ['chk-1']);
+    expect(checkinRows, hasLength(1));
+    expect(checkinRows.first['humor'], 4);
+    expect(checkinRows.first['notas'], 'Dia produtivo');
+
+    final efeitosRows = await db.query('checkin_efeitos_colaterais', where: 'checkin_id = ?', whereArgs: ['chk-1']);
+    expect(efeitosRows, hasLength(1));
+    expect(efeitosRows.first['nome'], 'Boca seca');
+    expect(efeitosRows.first['intensidade'], 'leve');
+
+    // Validação de chave estrangeira ON DELETE CASCADE
+    await db.delete('checkins', where: 'id = ?', whereArgs: ['chk-1']);
+    final efeitosAposDelete = await db.query('checkin_efeitos_colaterais', where: 'checkin_id = ?', whereArgs: ['chk-1']);
+    expect(efeitosAposDelete, isEmpty);
+
+    // Configuração pré-existente preservada
+    final configRows = await db.query('alarme_config');
+    expect(configRows.first['som'], 'suave');
+    expect(configRows.first['habilitado'], 0);
+
+    // Idempotência
+    await AppDatabase.migrate(db, 6, AppDatabase.databaseVersion);
+    await db.close();
+  });
 }
 

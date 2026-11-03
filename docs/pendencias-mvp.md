@@ -68,14 +68,15 @@
 
 ---
 
-## 🟡 Épico 3 — Check-in (Diário Rápido)
+## 🟡 Épico 3 — Check-in (Diário Rápido) — ✅ ENTREGUE
 
-- **Status:** `checkin_page.dart` é um **stub** (texto estático). Não existe model, tabela, repository nem bloc.
-- **Falta:**
-  - Migration nova (v4) com tabela de check-ins (data, notas) e efeitos colaterais.
-  - **3.1 — Medidores visuais** (emojis/cores, < 10 segundos, sem texto obrigatório): Ansiedade, Foco, Energia, Qualidade do Sono, Humor.
-  - **3.2 — Efeitos colaterais** com lista de comuns (náusea, insônia, boca seca, palpitação, tontura, apatia) e intensidade **Leve / Médio / Forte**.
-  - Bloc + repository + testes.
+- **Status:** Implementado em `lib/features/checkin/` (`CheckinPage`, `CheckinBloc`, `CheckinRepositorySqflite`, models `Checkin`, `EfeitoColateral`, `MetricasCheckin`) com migração SQLite v5→v6.
+- **Entregue:**
+  - **3.1 — Medidores visuais rápidos** (< 10 segundos, 1 toque por medidor via emojis/chips acolhedores): Humor, Ansiedade, Foco, Energia, Qualidade do Sono (escala 1 a 5 com suporte a toggle/desmarcar).
+  - **3.2 — Efeitos colaterais específicos**: Chips dos sintomas mais comuns (náusea, insônia, boca seca, palpitação, tontura, apatia, dor de cabeça, falta de apetite, sonolência) + botão para adicionar outro sintoma personalizado, cada um com seleção de intensidade (**Leve**, **Médio**, **Forte**).
+  - Seletor de data para navegação retroativa e campo de notas do dia livres e opcionais.
+  - Tabela `checkins` e `checkin_efeitos_colaterais` persistidas no SQLite com `CASCADE` e suporte a transações atômicas de salvamento.
+  - Suíte completa de testes automatizados (migração v5→v6, repositório Sqflite, CheckinBloc e widget tests da `CheckinPage`).
 
 ---
 

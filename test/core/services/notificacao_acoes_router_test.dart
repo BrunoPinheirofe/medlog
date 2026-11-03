@@ -111,7 +111,7 @@ Medicamento _med(String id, String nome) => Medicamento(
 
 void main() {
   final dia = DateTime(2027, 2, 3);
-  final agora = DateTime(2026, 10, 28, 20, 50);
+  final agora = DateTime(2027, 2, 3, 8, 0);
   final dataIso = formatarDataIso(dia);
 
   NotificationResponse resposta({

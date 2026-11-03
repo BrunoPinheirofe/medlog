@@ -49,23 +49,25 @@ class _MainLayoutState extends State<MainLayout> {
         ],
       ),
       body: pages[_currentIndex],
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () async {
-          final salvo = await Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => const CadastroMedicamentoPage(),
+      floatingActionButton: _currentIndex == 2
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () async {
+                final salvo = await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const CadastroMedicamentoPage(),
+                  ),
+                );
+                if (salvo != null && mounted) {
+                  setState(() {
+                    _medicamentosRefreshKey++;
+                  });
+                }
+              },
+              label: const Text('Novo Medicamento'),
+              icon: const Icon(Icons.add),
             ),
-          );
-          if (salvo != null && mounted) {
-            setState(() {
-              _medicamentosRefreshKey++;
-            });
-          }
-        },
-        label: const Text('Novo Medicamento'),
-        icon: const Icon(Icons.add),
-      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _currentIndex,
         onDestinationSelected: (index) {
