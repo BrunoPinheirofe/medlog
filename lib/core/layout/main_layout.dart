@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../services/alarme_inapp_service.dart';
 import '../../features/alarme/views/alarme_config_page.dart';
 import '../../features/medicamentos/medicamentos_page.dart';
 import '../../features/doses/doses_page.dart';
@@ -15,6 +16,29 @@ class MainLayout extends StatefulWidget {
 class _MainLayoutState extends State<MainLayout> {
   int _currentIndex = 0;
   int _medicamentosRefreshKey = 0;
+  late int _ultimaRevisaoAgenda = AlarmeInappService.instance.revisaoAgenda;
+
+  @override
+  void initState() {
+    super.initState();
+    AlarmeInappService.instance.addListener(_aoAtualizarAgendaAlarme);
+  }
+
+  @override
+  void dispose() {
+    AlarmeInappService.instance.removeListener(_aoAtualizarAgendaAlarme);
+    super.dispose();
+  }
+
+  void _aoAtualizarAgendaAlarme() {
+    final revisaoAtual = AlarmeInappService.instance.revisaoAgenda;
+    if (revisaoAtual != _ultimaRevisaoAgenda && mounted) {
+      _ultimaRevisaoAgenda = revisaoAtual;
+      setState(() {
+        _medicamentosRefreshKey++;
+      });
+    }
+  }
 
   final List<String> _titles = const [
     'Hoje',

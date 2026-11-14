@@ -61,7 +61,8 @@ class AlarmeScheduler {
   }
 
   /// Conveniência: reagenda o dia de hoje respeitando o relógio do dispositivo.
-  Future<void> reagendarHoje() => reagendarDia(DateTime.now());
+  Future<void> reagendarHoje({AlarmeConfig? configOverride}) =>
+      reagendarDia(DateTime.now(), configOverride: configOverride);
 
   /// Recomputa o grupo adiado (a partir do repositório) e rearranja a cadeia
   /// a partir de [novo]: usado pela ação "Adiar 15 min" (contracts §2).

@@ -115,6 +115,46 @@ void main() {
     expect(canal.agendados, isNotEmpty); // cadeia reagendada
     expect(find.byType(AlarmePage), findsNothing);
   });
+
+  testWidgets('botão "Pular dose" para o som, registra pulada e encerra a tela',
+      (tester) async {
+    final canal = FakeCanal();
+    final medRepo = FakeMedRepo([_med('m1', 'Dipirona')]);
+    final doseRepo = FakeDoseRepo();
+    final configRepo = FakeConfigRepo();
+    final scheduler = AlarmeScheduler(
+      service: NotificationService(canal: canal),
+      medicamentoRepository: medRepo,
+      doseRepository: doseRepo,
+      alarmeConfigRepository: configRepo,
+    );
+    final service = AlarmeInappService(
+      medicamentoRepository: medRepo,
+      doseRepository: doseRepo,
+      alarmeConfigRepository: configRepo,
+      scheduler: scheduler,
+    );
+    final tocaSom = FakeTocaSom();
+
+    await service.verificarAgora(agora: DateTime(2027, 2, 3, 8, 1));
+
+    await tester.pumpWidget(
+      MaterialApp(home: _PortaDeEntrada(service: service, tocaSom: tocaSom)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tocaSom.tocados, contains('padrao'));
+    final paragensAntes = tocaSom.paragens.length;
+
+    await tester.tap(find.byKey(const Key('btn_pular_alarme')));
+    await tester.pumpAndSettle();
+
+    expect(tocaSom.paragens.length, greaterThan(paragensAntes));
+    expect(doseRepo.registros.values.single.status, StatusDose.pulada);
+    expect(canal.agendados, isEmpty);
+    expect(canal.cancelados, hasLength(13));
+    expect(find.byType(AlarmePage), findsNothing);
+  });
 }
 
 /// Abre o `/alarme` em tela cheia como a UI real faz ao disparar a vigia.

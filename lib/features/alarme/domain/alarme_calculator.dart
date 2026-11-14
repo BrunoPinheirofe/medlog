@@ -42,11 +42,18 @@ class DisparoAlarme extends Equatable {
   }
 
   /// Id determinística do grupo (data + horário) — base das cadeias de notificação.
-  int get baseId {
-    final d = dataIso.replaceAll('-', ''); // YYYYMMDD
-    final mm = horario.hour * 100 + horario.minute;
-    return int.parse('$d$mm'); // até 12 dígitos, cabe em int de 64 bits
+  /// Compactada para caber com folga em inteiro 32-bit com sinal mesmo após `* 100 + 12`.
+  static int calcularBaseId(String dataIso, TimeOfDay horario) {
+    final ano = int.parse(dataIso.substring(0, 4)) % 10;
+    final mes = int.parse(dataIso.substring(5, 7));
+    final dia = int.parse(dataIso.substring(8, 10));
+    final diaSerial = ano * 372 + (mes - 1) * 31 + (dia - 1); // 0..3719
+    final minutos = horario.hour * 60 + horario.minute; // 0..1439
+    return (diaSerial + 1) * 1440 + minutos; // máx ~5.358.239; *100 + 12 <= 535.823.912 (< 2^31 - 1)
   }
+
+  /// Id determinística do grupo (data + horário) — base das cadeias de notificação.
+  int get baseId => calcularBaseId(dataIso, horario);
 
   @override
   List<Object?> get props => [dataIso, horario, noPassado, itens];

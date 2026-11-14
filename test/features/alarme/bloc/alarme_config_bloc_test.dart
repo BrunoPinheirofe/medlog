@@ -1,8 +1,16 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:medlog/core/services/alarme_scheduler.dart';
+import 'package:medlog/core/services/notification_service.dart';
 import 'package:medlog/features/alarme/bloc/alarme_config_bloc.dart';
 import 'package:medlog/features/alarme/models/alarme_config.dart';
 import 'package:medlog/features/alarme/repositories/alarme_config_repository.dart';
+import 'package:medlog/features/medicamentos/models/medicamento.dart';
+
+import '../../../core/services/notificacao_acoes_router_test.dart'
+    show FakeDoseRepo, FakeMedRepo;
+import '../../../core/services/notification_service_test.dart' show FakeCanal;
 
 class FakeConfigRepoMem implements AlarmeConfigRepository {
   FakeConfigRepoMem(this._config, {this.falhar = false});
@@ -69,4 +77,41 @@ void main() {
           .having((s) => s.erro, 'erro', isNotNull)
     ],
   );
+
+  test('AlterarSom e AlternarSom reagendam usando a config recém-salva', () async {
+    final canal = FakeCanal();
+    final repo = FakeConfigRepoMem(const AlarmeConfig());
+    final medRepo = FakeMedRepo([
+      const Medicamento(
+        id: 'm1',
+        nome: 'Dipirona',
+        forma: FormaMedicamento.comprimido,
+        frequencia: Frequencia.personalizado,
+        horarios: [TimeOfDay(hour: 23, minute: 59)],
+      ),
+    ]);
+    final scheduler = AlarmeScheduler(
+      service: NotificationService(canal: canal),
+      medicamentoRepository: medRepo,
+      doseRepository: FakeDoseRepo(),
+      alarmeConfigRepository: repo,
+    );
+    final bloc = AlarmeConfigBloc(repositorio: repo, scheduler: scheduler);
+
+    bloc.add(const AlterarSom('sino'));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+
+    expect(canal.agendados, isNotEmpty);
+    expect(canal.agendados.last.som, 'sino');
+    expect(canal.agendados.last.comSom, isTrue);
+
+    canal.agendados.clear();
+    bloc.add(const AlternarSom());
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+
+    expect(canal.agendados, isNotEmpty);
+    expect(canal.agendados.last.comSom, isFalse);
+
+    await bloc.close();
+  });
 }

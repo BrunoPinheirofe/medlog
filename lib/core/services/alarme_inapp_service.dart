@@ -42,6 +42,12 @@ class AlarmeInappService extends ChangeNotifier {
 
   Timer? _timer;
   final Set<String> _disparadosHoje = {};
+  final Map<String, DateTime> _adiamentosHoje = {};
+
+  /// Contador incrementado quando o alarme altera doses, permitindo à tela
+  /// Hoje recarregar os status e estoques atualizados.
+  int get revisaoAgenda => _revisaoAgenda;
+  int _revisaoAgenda = 0;
 
   /// Grupo tocando agora (a UI observe() e abre a rota `/alarme`).
   DisparoAlarme? get disparoAtivo => _disparoAtivo;
@@ -53,7 +59,9 @@ class AlarmeInappService extends ChangeNotifier {
   Duration intervaloTick = const Duration(seconds: 30);
 
   void iniciar() {
-    _timer ??= Timer.periodic(intervaloTick, (_) => verificarAgora());
+    if (_timer != null) return;
+    unawaited(verificarAgora());
+    _timer = Timer.periodic(intervaloTick, (_) => verificarAgora());
   }
 
   void parar() {
@@ -63,14 +71,15 @@ class AlarmeInappService extends ChangeNotifier {
 
   /// Verifica se há disparo vencido agora; usado pelo Timer e testável direto.
   Future<void> verificarAgora({DateTime? agora}) async {
+    if (_disparoAtivo != null) return;
     final agoraEfetivo = agora ?? DateTime.now();
     final hoje = DateTime(agoraEfetivo.year, agoraEfetivo.month, agoraEfetivo.day);
-    _disparadosHoje.removeWhere(
-      (chave) => !chave.startsWith(formatarDataIso(hoje)),
-    );
+    final hojeIso = formatarDataIso(hoje);
+    _disparadosHoje.removeWhere((chave) => !chave.startsWith(hojeIso));
+    _adiamentosHoje.removeWhere((chave, _) => !chave.startsWith(hojeIso));
     try {
       final medicamentos = await _medicamentoRepository.getAll();
-      final registros = await _doseRepository.getByData(formatarDataIso(hoje));
+      final registros = await _doseRepository.getByData(hojeIso);
       _configAtual = await _alarmeConfigRepository.carregar();
       final disparos = AlarmeCalculator.disparosDoDia(
         dia: hoje,
@@ -80,14 +89,25 @@ class AlarmeInappService extends ChangeNotifier {
         agora: DateTime(hoje.year, hoje.month, hoje.day),
       );
       for (final disparo in disparos) {
-        if (!disparo.deveAlertar) continue;
-        final horaDisparo = DateTime(
-          hoje.year, hoje.month, hoje.day, disparo.horario.hour, disparo.horario.minute,
-        );
-        final atraso = agoraEfetivo.difference(horaDisparo);
+        final chave = _chaveDe(disparo);
+        final temItemPendente = disparo.itens.any(_deveRegistrar);
+        final possuiAdiamento = _adiamentosHoje.containsKey(chave);
+        if (!disparo.deveAlertar && !(possuiAdiamento && temItemPendente)) {
+          _adiamentosHoje.remove(chave);
+          continue;
+        }
+        final horaAlvo = _adiamentosHoje[chave] ??
+            DateTime(
+              hoje.year,
+              hoje.month,
+              hoje.day,
+              disparo.horario.hour,
+              disparo.horario.minute,
+            );
+        final atraso = agoraEfetivo.difference(horaAlvo);
         final venceu = !atraso.isNegative && atraso <= toleranciaAtraso;
-        final chave = '${disparo.dataIso}_${disparo.horario}';
         if (venceu && !_disparadosHoje.contains(chave)) {
+          _adiamentosHoje.remove(chave);
           _disparadosHoje.add(chave);
           _disparoAtivo = disparo;
           notifyListeners();
@@ -95,26 +115,34 @@ class AlarmeInappService extends ChangeNotifier {
         }
       }
     } catch (_) {
-      // Falha de leitura não interrompe a vigia; próximaExecute tenta de novo.
+      // Falha de leitura não interrompe a vigia; próxima execução tenta de novo.
     }
   }
 
-  /// Ação "Tomei" na tela de alarme: registra todo o grupo (com o padrão anti
-  /// dose dupla do repositório) e encerra o disparo + cadeia OS.
-  Future<void> tomada() async {
+  /// Ação "Tomei" na tela de alarme: registra todo o grupo e encerra o
+  /// disparo + cadeia OS.
+  Future<void> tomada() => _registrarGrupoEFinalizar(StatusDose.tomada);
+
+  /// Ação "Pular dose" na tela de alarme: registra todo o grupo como pulado e
+  /// encerra o disparo + cadeia OS.
+  Future<void> pulada() => _registrarGrupoEFinalizar(StatusDose.pulada);
+
+  Future<void> _registrarGrupoEFinalizar(StatusDose novoStatus) async {
     final disparo = _disparoAtivo;
     if (disparo == null) return;
-    await _scheduler.reagendarDia(_diaDo(disparo.dataIso));
     for (final item in disparo.itens) {
       if (_deveRegistrar(item)) {
         await _doseRepository.registrarStatusDose(
           medicamento: item.medicamento,
           dataIso: disparo.dataIso,
           horario: disparo.horario,
-          novoStatus: StatusDose.tomada,
+          novoStatus: novoStatus,
         );
       }
     }
+    await _scheduler.reagendarDia(_diaDo(disparo.dataIso));
+    _adiamentosHoje.remove(_chaveDe(disparo));
+    _revisaoAgenda++;
     _encerrarDisparo();
   }
 
@@ -123,8 +151,19 @@ class AlarmeInappService extends ChangeNotifier {
     final disparo = _disparoAtivo;
     if (disparo == null) return;
     final novo = (agora ?? DateTime.now()).add(const Duration(minutes: 15));
+    final chave = _chaveDe(disparo);
+    _adiamentosHoje[chave] = novo;
+    _disparadosHoje.remove(chave);
     await _scheduler.reagendarAdiamento(disparo.dataIso, disparo.horario, novo);
     _encerrarDisparo();
+  }
+
+  /// Sinaliza alteração externa (ex.: ação tocada na notificação) para a UI
+  /// recarregar a agenda e encerrar eventual disparo in-app.
+  void notificarMudancaExterna() {
+    _revisaoAgenda++;
+    _disparoAtivo = null;
+    notifyListeners();
   }
 
   /// Usuário fechou a tela ou dose foi tratada por outra via.
@@ -137,7 +176,10 @@ class AlarmeInappService extends ChangeNotifier {
     notifyListeners();
   }
 
-  bool _deveRegistrar(ItemDoseDia item) => !item.isTomada && !item.isPulada;
+  String _chaveDe(DisparoAlarme disparo) => '${disparo.dataIso}_${disparo.horario}';
+
+  bool _deveRegistrar(ItemDoseDia item) =>
+      !item.isTomada && !item.isPulada && !item.silenciada;
 }
 
 DateTime _diaDo(String dataIso) => DateTime(

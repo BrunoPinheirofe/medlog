@@ -46,7 +46,7 @@ class _AlarmePageState extends State<AlarmePage> {
   static const _intervaloRetoque = Duration(minutes: 5);
 
   AlarmeInappService get _service => widget.service ?? AlarmeInappService.instance;
-  AlarmeTocaSom get _tocaSom => widget.tocaSom ?? AlarmeTocaSomAudio();
+  late final AlarmeTocaSom _tocaSom = widget.tocaSom ?? AlarmeTocaSomAudio();
 
   Timer? _timerPararSom;
   Timer? _timerReToque;
@@ -72,13 +72,19 @@ class _AlarmePageState extends State<AlarmePage> {
     _timerPararSom = Timer(_duracaoSom, _pararSom);
   }
 
-  Future<void> _pararSom() => _tocaSom.parar();
+  Future<void> _pararSom() async {
+    try {
+      await _tocaSom.parar();
+    } catch (_) {
+      // Ignora falha ao parar áudio se o player já estiver indisponível.
+    }
+  }
 
   @override
   void dispose() {
     _timerPararSom?.cancel();
     _timerReToque?.cancel();
-    _tocaSom.parar();
+    unawaited(_pararSom());
     super.dispose();
   }
 
@@ -94,73 +100,85 @@ class _AlarmePageState extends State<AlarmePage> {
       child: Scaffold(
         backgroundColor: theme.colorScheme.surface,
         body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Icon(
-                  Icons.medication,
-                  size: 72,
-                  color: theme.colorScheme.primary,
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'Hora do seu medicamento',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.headlineSmall,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  '$h:$m',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.displaySmall?.copyWith(
-                    fontWeight: FontWeight.w600,
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Icon(
+                    Icons.medication,
+                    size: 72,
+                    color: theme.colorScheme.primary,
                   ),
-                ),
-                const SizedBox(height: 24),
-                if (disparo != null)
-                  for (final item in disparo.itens)
-                    if (!item.isTomada && !item.isPulada && !item.silenciada)
-                      Card(
-                        child: ListTile(
-                          leading: Icon(item.medicamento.forma.icon),
-                          title: Text(item.medicamento.nome),
-                          subtitle: item.medicamento.descricaoDose.isEmpty
-                              ? null
-                              : Text(item.medicamento.descricaoDose),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Hora do seu medicamento',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.headlineSmall,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    '$h:$m',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.displaySmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  if (disparo != null)
+                    for (final item in disparo.itens)
+                      if (!item.isTomada && !item.isPulada && !item.silenciada)
+                        Card(
+                          child: ListTile(
+                            leading: Icon(item.medicamento.forma.icon),
+                            title: Text(item.medicamento.nome),
+                            subtitle: item.medicamento.descricaoDose.isEmpty
+                                ? null
+                                : Text(item.medicamento.descricaoDose),
+                          ),
                         ),
-                      ),
-                const SizedBox(height: 24),
-                FilledButton.icon(
-                  key: const Key('btn_tomei_alarme'),
-                  onPressed: _registrarTomada,
-                  icon: const Icon(Icons.check_circle_outline),
-                  label: const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 12),
-                    child: Text('Tomei'),
+                  const SizedBox(height: 24),
+                  FilledButton.icon(
+                    key: const Key('btn_tomei_alarme'),
+                    onPressed: () => _executarAcao(_service.tomada),
+                    icon: const Icon(Icons.check_circle_outline),
+                    label: const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                      child: Text('Tomei'),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  key: const Key('btn_adiar_alarme'),
-                  onPressed: _adiar,
-                  icon: const Icon(Icons.snooze),
-                  label: const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 12),
-                    child: Text('Adiar 15 min'),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    key: const Key('btn_adiar_alarme'),
+                    onPressed: () => _executarAcao(_service.adiado),
+                    icon: const Icon(Icons.snooze),
+                    label: const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                      child: Text('Adiar 15 min'),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 24),
-                Text(
-                  'Sem pressa — esta dose continua aqui quando você puder.',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+                  const SizedBox(height: 8),
+                  TextButton.icon(
+                    key: const Key('btn_pular_alarme'),
+                    onPressed: () => _executarAcao(_service.pulada),
+                    icon: const Icon(Icons.skip_next_outlined),
+                    label: const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 8),
+                      child: Text('Pular dose'),
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 16),
+                  Text(
+                    'Sem pressa — esta dose continua aqui quando você puder.',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -168,15 +186,9 @@ class _AlarmePageState extends State<AlarmePage> {
     );
   }
 
-  Future<void> _registrarTomada() async {
+  Future<void> _executarAcao(Future<void> Function() acao) async {
     await _pararSom();
-    await _service.tomada();
-    if (mounted) Navigator.of(context).pop();
-  }
-
-  Future<void> _adiar() async {
-    await _pararSom();
-    await _service.adiado();
+    await acao();
     if (mounted) Navigator.of(context).pop();
   }
 }

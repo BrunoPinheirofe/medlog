@@ -5,12 +5,13 @@ import '../../features/medicamentos/repositories/medicamento_repository_sqflite.
 import '../../features/doses/models/registro_dose.dart';
 import '../../features/doses/repositories/dose_repository.dart';
 import '../../features/doses/repositories/dose_repository_sqflite.dart';
+import 'alarme_inapp_service.dart';
 import 'alarme_scheduler.dart';
 import 'notification_service.dart';
 import '../../features/medicamentos/domain/schedule_calculator.dart';
 
 /// Roteia as interações com a notificação do alarme (contracts §2/§6):
-/// interrompe o som na hora (FR-004), registra "Tomei" e re-agenda
+/// interrompe o som na hora (FR-004), registra "Tomei"/"Pular" e re-agenda
 /// "Adiar 15 min" (repetível, FR-003).
 class NotificacaoAcoesRouter {
   NotificacaoAcoesRouter({
@@ -18,15 +19,18 @@ class NotificacaoAcoesRouter {
     MedicamentoRepository? medicamentoRepository,
     AlarmeScheduler? scheduler,
     NotificationService? service,
+    AlarmeInappService? inappService,
   })  : _doseRepository = doseRepository ?? DoseRepositorySqflite(),
         _medicamentoRepository = medicamentoRepository ?? MedicamentoRepositorySqflite(),
         _scheduler = scheduler ?? AlarmeScheduler.instance,
-        _service = service ?? NotificationService.instance;
+        _service = service ?? NotificationService.instance,
+        _inappService = inappService ?? AlarmeInappService.instance;
 
   final DoseRepository _doseRepository;
   final MedicamentoRepository _medicamentoRepository;
   final AlarmeScheduler _scheduler;
   final NotificationService _service;
+  final AlarmeInappService _inappService;
 
   /// Recebe a resposta completa vinda do plugin (clique/ação).
   Future<void> executarResposta(NotificationResponse response) async {
@@ -51,21 +55,10 @@ class NotificacaoAcoesRouter {
   }) async {
     switch (acao) {
       case AcoesAlarme.tomei:
-        final horario = ScheduleCalculator.parse(payload.horario);
-        for (final medId in payload.medicamentoIds) {
-          final med = await _medicamentoRepository.getById(medId);
-          if (med == null) continue;
-          await _doseRepository.registrarStatusDose(
-            medicamento: med,
-            dataIso: payload.dataIso,
-            horario: horario,
-            novoStatus: StatusDose.tomada,
-          );
-        }
-        // Recalcula a agenda do dia: doses tomadas deixam de alertar (FR-010)
-        // e doses pendentes do mesmo horário continuam com cadeia viva.
-        await _scheduler.reagendarDia(_diaDo(payload.dataIso), agora: agora);
-        break;
+        await _registrarGrupo(payload, StatusDose.tomada, agora: agora);
+
+      case AcoesAlarme.pular:
+        await _registrarGrupo(payload, StatusDose.pulada, agora: agora);
 
       case AcoesAlarme.adiar:
         // Cancela a cadeia atual e reagenda a dose em +15 min (repetível).
@@ -76,8 +69,29 @@ class NotificacaoAcoesRouter {
           horario,
           novo,
         );
-        break;
     }
+    _inappService.notificarMudancaExterna();
+  }
+
+  Future<void> _registrarGrupo(
+    AlarmePayload payload,
+    StatusDose status, {
+    DateTime? agora,
+  }) async {
+    final horario = ScheduleCalculator.parse(payload.horario);
+    for (final medId in payload.medicamentoIds) {
+      final med = await _medicamentoRepository.getById(medId);
+      if (med == null) continue;
+      await _doseRepository.registrarStatusDose(
+        medicamento: med,
+        dataIso: payload.dataIso,
+        horario: horario,
+        novoStatus: status,
+      );
+    }
+    // Recalcula a agenda do dia: doses concluídas deixam de alertar (FR-010)
+    // e doses pendentes do mesmo horário continuam com cadeia viva.
+    await _scheduler.reagendarDia(_diaDo(payload.dataIso), agora: agora);
   }
 
   DateTime _diaDo(String dataIso) => DateTime(

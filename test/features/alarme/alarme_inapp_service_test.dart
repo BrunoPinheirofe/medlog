@@ -82,7 +82,8 @@ void main() {
     expect(service.disparoAtivo, isNull);
   });
 
-  test('"Tomei" na tela registra o grupo e encerra o disparo', () async {
+  test('"Tomei" na tela registra o grupo, cancela a cadeia e não reagenda a dose', () async {
+    final canal = FakeCanal();
     final listaInicial = [med('m1', 'Dipirona'), med('m2', 'Sertralina')];
     final medRepo = FakeMedRepo(listaInicial);
     final doseRepo = FakeDoseRepo();
@@ -92,7 +93,7 @@ void main() {
       doseRepository: doseRepo,
       alarmeConfigRepository: configRepo,
       scheduler: AlarmeScheduler(
-        service: NotificationService(canal: FakeCanal()),
+        service: NotificationService(canal: canal),
         medicamentoRepository: medRepo,
         doseRepository: doseRepo,
         alarmeConfigRepository: configRepo,
@@ -110,9 +111,41 @@ void main() {
       isTrue,
     );
     expect(doseRepo.registros, hasLength(2));
+    expect(canal.agendados, isEmpty);
+    expect(canal.cancelados, hasLength(13));
   });
 
-  test('"Adiar 15 min" reagenda e encerra o disparo atual', () async {
+  test('"Pular dose" na tela registra pulada, cancela a cadeia e atualiza revisão', () async {
+    final canal = FakeCanal();
+    final medRepo = FakeMedRepo([med('m1', 'Dipirona')]);
+    final doseRepo = FakeDoseRepo();
+    final configRepo = FakeConfigRepo();
+    final service = AlarmeInappService(
+      medicamentoRepository: medRepo,
+      doseRepository: doseRepo,
+      alarmeConfigRepository: configRepo,
+      scheduler: AlarmeScheduler(
+        service: NotificationService(canal: canal),
+        medicamentoRepository: medRepo,
+        doseRepository: doseRepo,
+        alarmeConfigRepository: configRepo,
+      ),
+    );
+    final revisaoAntes = service.revisaoAgenda;
+
+    await service.verificarAgora(agora: agora);
+    expect(service.disparoAtivo, isNotNull);
+
+    await service.pulada();
+
+    expect(service.disparoAtivo, isNull);
+    expect(service.revisaoAgenda, revisaoAntes + 1);
+    expect(doseRepo.registros.values.single.status, StatusDose.pulada);
+    expect(canal.agendados, isEmpty);
+    expect(canal.cancelados, hasLength(13));
+  });
+
+  test('"Adiar 15 min" reagenda, encerra o disparo e volta a disparar em +15 min', () async {
     final canal = FakeCanal();
     final medRepo = FakeMedRepo([med('m1', 'Dipirona')]);
     final doseRepo = FakeDoseRepo();
@@ -136,6 +169,15 @@ void main() {
 
     expect(service.disparoAtivo, isNull);
     expect(canolAgendadoPrimeiraRodada(canal), DateTime(2027, 2, 3, 8, 16));
+
+    // Antes dos +15 min ainda não deve reabrir.
+    await service.verificarAgora(agora: agora.add(const Duration(minutes: 14)));
+    expect(service.disparoAtivo, isNull);
+
+    // Ao atingir +15 min volta a abrir o disparo in-app.
+    await service.verificarAgora(agora: agora.add(const Duration(minutes: 15)));
+    expect(service.disparoAtivo, isNotNull);
+    expect(service.disparoAtivo?.horario, const TimeOfDay(hour: 8, minute: 0));
   });
 
   test('config desligada (habilitado=false) é repassada ao serviço', () async {

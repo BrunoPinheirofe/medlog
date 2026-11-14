@@ -46,8 +46,10 @@ class AlarmeConfigPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => AlarmeConfigBloc(repositorio: repositorio ?? AlarmeConfigRepositorySqflite())
-        ..add(const CarregarConfig()),
+      create: (_) => AlarmeConfigBloc(
+        repositorio: repositorio ?? AlarmeConfigRepositorySqflite(),
+        scheduler: AlarmeScheduler.instance,
+      )..add(const CarregarConfig()),
       child: _AlarmeConfigView(previa: previa ?? AlarmePrevistaAudio()),
     );
   }
@@ -94,7 +96,6 @@ class _AlarmeConfigViewState extends State<_AlarmeConfigView> {
                 value: habilitado,
                 onChanged: (_) {
                   context.read<AlarmeConfigBloc>().add(const AlternarSom());
-                  reagendar();
                 },
               ),
               const Divider(),
@@ -120,7 +121,6 @@ class _AlarmeConfigViewState extends State<_AlarmeConfigView> {
                     onTap: () {
                       context.read<AlarmeConfigBloc>().add(AlterarSom(som));
                       unawaited(widget.previa.tocar(som));
-                      reagendar();
                     },
                   ),
               if (state.status == AlarmeConfigStatus.erro) ...[
@@ -135,10 +135,5 @@ class _AlarmeConfigViewState extends State<_AlarmeConfigView> {
         },
       ),
     );
-  }
-
-  /// Config mudou: reagenda o dia para o novo som valer já no próximo alarme.
-  void reagendar() {
-    unawaited(AlarmeScheduler.instance.reagendarHoje());
   }
 }

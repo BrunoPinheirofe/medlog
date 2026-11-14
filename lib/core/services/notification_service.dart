@@ -8,10 +8,12 @@ import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../features/alarme/domain/alarme_calculator.dart';
+import '../../features/alarme/models/alarme_config.dart';
 import '../../features/medicamentos/domain/schedule_calculator.dart';
+import 'notificacao_acoes_router.dart';
 
 /// Ação selecionada em uma notificação de alarme (FR-003).
-enum AcoesAlarme { tomei, adiar }
+enum AcoesAlarme { tomei, adiar, pular }
 
 /// Payload codificado dentro da notificação; permite reabrir a dose do grupo
 /// após interação (inclusive em outro isolate).
@@ -113,6 +115,16 @@ class NotificacoesPluginCanal implements AlarmeCanal {
   /// Callback do isolate principal (aplicação ativa).
   Future<void> Function(NotificationResponse response)? aoResponder;
 
+  bool _alarmeExatoPermitido = true;
+
+  static String _somNormalizado(String som) =>
+      sonsAlarmeDisponiveis.contains(som) ? som : somAlarmePadrao;
+
+  /// Identificador do canal Android vinculado a cada som ou ao modo silencioso
+  /// (Android 8+ trava som e `playSound` após a criação inicial do canal).
+  static String canalIdPara({required bool comSom, required String som}) =>
+      comSom ? '${canalId}_${_somNormalizado(som)}' : '${canalId}_silencioso';
+
   @override
   Future<void> inicializar() async {
     tzdata.initializeTimeZones();
@@ -129,42 +141,71 @@ class NotificacoesPluginCanal implements AlarmeCanal {
       onDidReceiveBackgroundNotificationResponse: alarmaNotificacaoBackgroundHandler,
     );
 
-    // Canal de alarme: uso alarm e som padrão do res/raw embutido.
-    await _plugin
-        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
-        ?.createNotificationChannel(
+    // Canais dedicados por som + silencioso (Android 8+ trava som na criação).
+    final androidPlugin = _plugin
+        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    if (androidPlugin != null) {
+      for (final som in sonsAlarmeDisponiveis) {
+        await androidPlugin.createNotificationChannel(
           AndroidNotificationChannel(
-            canalId,
-            canalNome,
+            canalIdPara(comSom: true, som: som),
+            '$canalNome ($som)',
             description: canalDescricao,
             importance: Importance.max,
             playSound: true,
-            sound: const RawResourceAndroidNotificationSound('padrao'),
+            sound: RawResourceAndroidNotificationSound(som),
             audioAttributesUsage: AudioAttributesUsage.alarm,
           ),
         );
+      }
+      await androidPlugin.createNotificationChannel(
+        AndroidNotificationChannel(
+          canalIdPara(comSom: false, som: somAlarmePadrao),
+          '$canalNome (silencioso)',
+          description: canalDescricao,
+          importance: Importance.max,
+          playSound: false,
+          audioAttributesUsage: AudioAttributesUsage.alarm,
+        ),
+      );
+    }
   }
 
   @override
   Future<void> agendar(AlarmeAgendamento a) async {
-    final somAsset = a.comSom ? a.som : null;
+    final somValido = _somNormalizado(a.som);
+    final canalIdAlvo = canalIdPara(comSom: a.comSom, som: somValido);
     final android = AndroidNotificationDetails(
-      canalId,
+      canalIdAlvo,
       canalNome,
       channelDescription: canalDescricao,
       importance: Importance.max,
       priority: Priority.max,
       fullScreenIntent: true,
       playSound: a.comSom,
-      sound: somAsset == null
-          ? null
-          : RawResourceAndroidNotificationSound('$somAsset.wav'),
+      sound: a.comSom ? RawResourceAndroidNotificationSound(somValido) : null,
       audioAttributesUsage: AudioAttributesUsage.alarm,
-      timeoutAfter: a.timeoutSegundos,
+      timeoutAfter: a.timeoutSegundos * 1000,
       actions: a.comAcoes
-          ? [
-              const AndroidNotificationAction('tomei', 'Tomei'),
-              const AndroidNotificationAction('adiar', 'Adiar 15 min'),
+          ? const [
+              AndroidNotificationAction(
+                'tomei',
+                'Tomei',
+                showsUserInterface: false,
+                cancelNotification: true,
+              ),
+              AndroidNotificationAction(
+                'adiar',
+                'Adiar 15 min',
+                showsUserInterface: false,
+                cancelNotification: true,
+              ),
+              AndroidNotificationAction(
+                'pular',
+                'Pular',
+                showsUserInterface: false,
+                cancelNotification: true,
+              ),
             ]
           : null,
     );
@@ -174,15 +215,36 @@ class NotificacoesPluginCanal implements AlarmeCanal {
       presentBanner: true,
       interruptionLevel: InterruptionLevel.timeSensitive,
     );
-    await _plugin.zonedSchedule(
-      id: a.id,
-      title: a.titulo,
-      body: a.corpo,
-      scheduledDate: tzDaHoraLocal(a.disparo),
-      notificationDetails: NotificationDetails(android: android, iOS: ios),
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-      payload: a.payload,
-    );
+    final detalhes = NotificationDetails(android: android, iOS: ios);
+    final dataAgendada = tzDaHoraLocal(a.disparo);
+    final modo = _alarmeExatoPermitido
+        ? AndroidScheduleMode.exactAllowWhileIdle
+        : AndroidScheduleMode.inexactAllowWhileIdle;
+    try {
+      await _plugin.zonedSchedule(
+        id: a.id,
+        title: a.titulo,
+        body: a.corpo,
+        scheduledDate: dataAgendada,
+        notificationDetails: detalhes,
+        androidScheduleMode: modo,
+        payload: a.payload,
+      );
+    } catch (_) {
+      if (modo == AndroidScheduleMode.exactAllowWhileIdle) {
+        await _plugin.zonedSchedule(
+          id: a.id,
+          title: a.titulo,
+          body: a.corpo,
+          scheduledDate: dataAgendada,
+          notificationDetails: detalhes,
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          payload: a.payload,
+        );
+      } else {
+        rethrow;
+      }
+    }
   }
 
   @override
@@ -196,6 +258,7 @@ class NotificacoesPluginCanal implements AlarmeCanal {
       final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
       final notifOk = await android?.requestNotificationsPermission() ?? true;
       final exatoOk = await android?.requestExactAlarmsPermission() ?? true;
+      _alarmeExatoPermitido = exatoOk;
       return notifOk && exatoOk;
     }
     final ios = _plugin.resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>();
@@ -330,11 +393,7 @@ class AlarmeAgendamentoPlaceholder {
     required this.horario,
   });
 
-  int get baseId {
-    final d = dataIso.replaceAll('-', '');
-    final mm = horario.hour * 100 + horario.minute;
-    return int.parse('$d$mm');
-  }
+  int get baseId => DisparoAlarme.calcularBaseId(dataIso, horario);
 }
 
 /// Converte uma notificação clicada em um par (ação, payload) para roteamento
@@ -345,6 +404,7 @@ decodificarRespostaNotificacao({required String? payload, required String? actio
     acao: switch (actionId) {
       'tomei' => AcoesAlarme.tomei,
       'adiar' => AcoesAlarme.adiar,
+      'pular' => AcoesAlarme.pular,
       _ => null,
     },
     payload: payload == null ? null : AlarmePayload.fromJson(payload),
@@ -355,7 +415,7 @@ decodificarRespostaNotificacao({required String? payload, required String? actio
 
 /// Handler de background isolate — deve ser função de nível superior para que
 /// o plugin a invoque sem a UI (ação escolhida na notificação com app fechado).
-/// A lógica concreta são repos e `AlarmeConfigRepository` injetados em main.dart.
+/// Em isolate próprio, inicializa o binding e executa via [NotificacaoAcoesRouter].
 @pragma('vm:entry-point')
 Future<void> alarmaNotificacaoBackgroundHandler(NotificationResponse response) async {
   final decod = decodificarRespostaNotificacao(
@@ -365,7 +425,14 @@ Future<void> alarmaNotificacaoBackgroundHandler(NotificationResponse response) a
   final acao = decod.acao;
   if (acao == null || decod.payload == null) return;
 
-  await NotificacaoAcoesNoBackground.executar(acao: acao, payload: decod.payload!);
+  if (NotificacaoAcoesNoBackground.handler != null) {
+    await NotificacaoAcoesNoBackground.executar(acao: acao, payload: decod.payload!);
+    return;
+  }
+
+  WidgetsFlutterBinding.ensureInitialized();
+  await NotificationService.instance.init();
+  await NotificacaoAcoesRouter().executarResposta(response);
 }
 
 /// Execução das ações da notificação sem a UI da aplicação (isolate de fundo).

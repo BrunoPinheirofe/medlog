@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 
+import '../../../core/services/alarme_scheduler.dart';
 import '../models/alarme_config.dart';
 import '../repositories/alarme_config_repository.dart';
 import '../repositories/alarme_config_repository_sqflite.dart';
@@ -11,8 +14,10 @@ part 'alarme_config_state.dart';
 /// Bloc das configurações do alarme (US3): carrega, liga/desliga e troca som
 /// persistindo no repositório; erro degrada sem crash (mantém config anterior).
 class AlarmeConfigBloc extends Bloc<AlarmeConfigEvent, AlarmeConfigState> {
-  AlarmeConfigBloc({AlarmeConfigRepository? repositorio})
-      : _repositorio = repositorio ?? AlarmeConfigRepositorySqflite(),
+  AlarmeConfigBloc({
+    AlarmeConfigRepository? repositorio,
+    this.scheduler,
+  })  : _repositorio = repositorio ?? AlarmeConfigRepositorySqflite(),
         super(const AlarmeConfigState()) {
     on<CarregarConfig>((event, emit) async {
       if (state.status == AlarmeConfigStatus.carregando) return;
@@ -41,6 +46,7 @@ class AlarmeConfigBloc extends Bloc<AlarmeConfigEvent, AlarmeConfigState> {
   }
 
   final AlarmeConfigRepository _repositorio;
+  final AlarmeScheduler? scheduler;
 
   Future<void> _salvar(
     AlarmeConfig config,
@@ -48,6 +54,7 @@ class AlarmeConfigBloc extends Bloc<AlarmeConfigEvent, AlarmeConfigState> {
   ) async {
     try {
       await _repositorio.salvar(config);
+      unawaited(scheduler?.reagendarHoje(configOverride: config));
       emit(state.copyWith(status: AlarmeConfigStatus.carregado, config: config));
     } catch (e) {
       emit(state.copyWith(

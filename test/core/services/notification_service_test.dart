@@ -191,4 +191,69 @@ void main() {
     expect(ids, hasLength(13));
     expect(ids.intersection({for (var i = 0; i <= 12; i++) idDaRodada(b, i)}), isEmpty);
   });
+
+  test('todos os ids de rodada cabem em inteiro 32-bit com sinal', () async {
+    final canal = FakeCanal();
+    final service = NotificationService(canal: canal);
+    final fimDeAno = DateTime(2029, 12, 31);
+    final disparo = AlarmeCalculator.disparosDoDia(
+      dia: fimDeAno,
+      medicamentos: [_med('m1', 'Dipirona', const TimeOfDay(hour: 23, minute: 59))],
+      registrosDoDia: const [],
+      agora: DateTime(2026, 1, 1),
+    ).first;
+
+    await service.reagendarDia(
+      dia: fimDeAno,
+      disparos: [disparo],
+      comSom: true,
+      som: 'padrao',
+    );
+
+    expect(canal.agendados, hasLength(13));
+    for (final a in canal.agendados) {
+      expect(a.id, greaterThan(0));
+      expect(a.id, lessThanOrEqualTo(0x7FFFFFFF));
+    }
+  });
+
+  test('decodificarRespostaNotificacao reconhece tomei, adiar e pular', () {
+    final payloadJson = const AlarmePayload(
+      dataIso: '2027-02-03',
+      horario: '08:00',
+      medicamentoIds: ['m1'],
+    ).toJson();
+
+    expect(
+      decodificarRespostaNotificacao(payload: payloadJson, actionId: 'tomei').acao,
+      AcoesAlarme.tomei,
+    );
+    expect(
+      decodificarRespostaNotificacao(payload: payloadJson, actionId: 'adiar').acao,
+      AcoesAlarme.adiar,
+    );
+    expect(
+      decodificarRespostaNotificacao(payload: payloadJson, actionId: 'pular').acao,
+      AcoesAlarme.pular,
+    );
+    expect(
+      decodificarRespostaNotificacao(payload: payloadJson, actionId: null).acao,
+      isNull,
+    );
+  });
+
+  test('NotificacoesPluginCanal.canalIdPara separa canais por som e silencioso', () {
+    expect(
+      NotificacoesPluginCanal.canalIdPara(comSom: true, som: 'padrao'),
+      'alarme_doses_padrao',
+    );
+    expect(
+      NotificacoesPluginCanal.canalIdPara(comSom: true, som: 'sino'),
+      'alarme_doses_sino',
+    );
+    expect(
+      NotificacoesPluginCanal.canalIdPara(comSom: false, som: 'sino'),
+      'alarme_doses_silencioso',
+    );
+  });
 }

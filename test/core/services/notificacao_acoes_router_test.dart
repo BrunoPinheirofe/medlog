@@ -1,6 +1,7 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:medlog/core/services/alarme_inapp_service.dart';
 import 'package:medlog/core/services/alarme_scheduler.dart';
 import 'package:medlog/core/services/notificacao_acoes_router.dart';
 import 'package:medlog/core/services/notification_service.dart';
@@ -283,5 +284,45 @@ void main() {
     final rodada12 = canal.agendados.last.disparo;
     expect(rodada12, segundoAdiado.add(const Duration(minutes: 60)));
     expect(doseRepo.registros, isEmpty); // nada foi tomado
+  });
+
+  test('"Pular" via resposta da notificação registra pulada, cancela cadeia e notifica UI',
+      () async {
+    final canal = FakeCanal();
+    final medRepo = FakeMedRepo([_med('m1', 'Dipirona')]);
+    final doseRepo = FakeDoseRepo();
+    final configRepo = FakeConfigRepo();
+    final scheduler = AlarmeScheduler(
+      service: NotificationService(canal: canal),
+      medicamentoRepository: medRepo,
+      doseRepository: doseRepo,
+      alarmeConfigRepository: configRepo,
+    );
+    final inappService = AlarmeInappService(
+      medicamentoRepository: medRepo,
+      doseRepository: doseRepo,
+      alarmeConfigRepository: configRepo,
+      scheduler: scheduler,
+    );
+    final revisaoAntes = inappService.revisaoAgenda;
+    final router = NotificacaoAcoesRouter(
+      medicamentoRepository: medRepo,
+      doseRepository: doseRepo,
+      scheduler: scheduler,
+      service: NotificationService(canal: canal),
+      inappService: inappService,
+    );
+
+    await router.executarResposta(
+      resposta(actionId: 'pular', payload: payload(['m1']).toJson(), id: 55000),
+    );
+
+    final registro = doseRepo.registros.values.single;
+    expect(registro.status, StatusDose.pulada);
+    expect(registro.medicamentoId, 'm1');
+    expect(canal.cancelados, contains(55000));
+    expect(canal.agendados, isEmpty);
+    expect(canal.cancelados, hasLength(14)); // 1 id da resposta + 13 da cadeia
+    expect(inappService.revisaoAgenda, revisaoAntes + 1);
   });
 }
