@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import "dart:typed_data";
 import 'dart:io' show Platform;
 
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -70,6 +71,9 @@ class AlarmeAgendamento {
   final bool comSom;
   final String som;
 
+  /// Controle de vibração para este agendamento.
+  final bool vibracaoHabilitada;
+
   /// Som toca por até 60 s e a notificação se cancela sozinha (FR-014).
   final int timeoutSegundos;
 
@@ -85,6 +89,7 @@ class AlarmeAgendamento {
     required this.som,
     this.timeoutSegundos = 60,
     this.comAcoes = true,
+    this.vibracaoHabilitada = true,
   });
 }
 
@@ -175,6 +180,8 @@ class NotificacoesPluginCanal implements AlarmeCanal {
   Future<void> agendar(AlarmeAgendamento a) async {
     final somValido = _somNormalizado(a.som);
     final canalIdAlvo = canalIdPara(comSom: a.comSom, som: somValido);
+    final androidVibrationPattern =
+        a.vibracaoHabilitada ? Int64List.fromList([0, 500, 200, 500]) : null;
     final android = AndroidNotificationDetails(
       canalIdAlvo,
       canalNome,
@@ -185,6 +192,7 @@ class NotificacoesPluginCanal implements AlarmeCanal {
       playSound: a.comSom,
       sound: a.comSom ? RawResourceAndroidNotificationSound(somValido) : null,
       audioAttributesUsage: AudioAttributesUsage.alarm,
+      vibrationPattern: androidVibrationPattern,
       timeoutAfter: a.timeoutSegundos * 1000,
       actions: a.comAcoes
           ? const [
@@ -298,6 +306,7 @@ class NotificationService {
     required List<DisparoAlarme> disparos,
     required bool comSom,
     required String som,
+    required bool vibracaoHabilitada,
   }) async {
     for (final disparo in disparos) {
       await cancelarCadeia(dataIso: disparo.dataIso, horario: disparo.horario);
@@ -314,17 +323,19 @@ class NotificationService {
         titulo: titulo,
         comSom: comSom,
         som: som,
+        vibracaoHabilitada: vibracaoHabilitada,
       );
     }
   }
 
-  /// "Adiar 15 min" (FR-003): cancela a cadeia atual e rearranja a mesma dose
+  /// "Adiar X min" (FR-003): cancela a cadeia atual e rearranja a mesma dose
   /// a partir de [novoDisparo], com a cadeia recomeçada (repetível).
   Future<void> reagendarPosAdiamento({
     required DisparoAlarme disparo,
     required DateTime novoDisparo,
     required bool comSom,
     required String som,
+    required bool vibracaoHabilitada,
   }) async {
     await cancelarCadeia(dataIso: disparo.dataIso, horario: disparo.horario);
     await _agendarCadeia(
@@ -333,6 +344,7 @@ class NotificationService {
       titulo: 'Hora do seu medicamento',
       comSom: comSom,
       som: som,
+      vibracaoHabilitada: vibracaoHabilitada,
     );
   }
 
@@ -359,6 +371,7 @@ class NotificationService {
     required String titulo,
     required bool comSom,
     required String som,
+    required bool vibracaoHabilitada,
   }) async {
     final payload = AlarmePayload.fromDisparo(disparo).toJson();
     final rodadas = [
@@ -377,6 +390,7 @@ class NotificationService {
         payload: payload,
         comSom: comSom,
         som: som,
+        vibracaoHabilitada: vibracaoHabilitada,
       ));
     }
   }

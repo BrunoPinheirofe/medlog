@@ -19,6 +19,8 @@ class AlarmeConfigRepositorySqflite implements AlarmeConfigRepository {
     return AlarmeConfig(
       som: (row?['som'] as String?) ?? somAlarmePadrao,
       habilitado: ((row?['habilitado'] as int?) ?? 1) == 1,
+      minutosAdiamento: (row?['minutos_adiamento'] as int?) ?? 15,
+      vibracaoHabilitada: ((row?['vibracao_habilitada'] as int?) ?? 1) == 1,
     ).normalizada;
   }
 
@@ -31,6 +33,8 @@ class AlarmeConfigRepositorySqflite implements AlarmeConfigRepository {
         'id': 1,
         'som': sonsAlarmeDisponiveis.contains(config.som) ? config.som : somAlarmePadrao,
         'habilitado': config.habilitado ? 1 : 0,
+        'minutos_adiamento': config.minutosAdiamento,
+        'vibracao_habilitada': config.vibracaoHabilitada ? 1 : 0,
       },
       conflictAlgorithm: ConflictAlgorithm.replace,
     );

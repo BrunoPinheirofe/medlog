@@ -1,14 +1,23 @@
 import 'dart:async';
 
-import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:audioplayers/audioplayers.dart';
 
 import '../../../core/services/alarme_scheduler.dart';
 import '../bloc/alarme_config_bloc.dart';
 import '../models/alarme_config.dart';
 import '../repositories/alarme_config_repository.dart';
 import '../repositories/alarme_config_repository_sqflite.dart';
+
+/// Rótulos pt-BR dos sons gentis (FR-012).
+const Map<String, String> nomesDosSons = {
+  'padrao': 'Padrão',
+  'suave': 'Suave',
+  'sino': 'Sino',
+};
+
+const List<int> minutosAdiamentoOpcoes = [5, 10, 15, 30];
 
 /// Prévia do som: abstração para testes; real usa `audioplayers` com o asset.
 abstract class AlarmePrevista {
@@ -28,13 +37,6 @@ class AlarmePrevistaAudio implements AlarmePrevista {
   @override
   Future<void> parar() => _player.stop();
 }
-
-/// Rótulos pt-BR dos sons gentis (FR-012).
-const Map<String, String> nomesDosSons = {
-  'padrao': 'Padrão',
-  'suave': 'Suave',
-  'sino': 'Sino',
-};
 
 /// Configuração do alarme sonoro de medicamentos (US3, rota `/alarme/config`).
 class AlarmeConfigPage extends StatelessWidget {
@@ -78,7 +80,8 @@ class _AlarmeConfigViewState extends State<_AlarmeConfigView> {
       appBar: AppBar(title: const Text('Alarme de medicamentos')),
       body: BlocBuilder<AlarmeConfigBloc, AlarmeConfigState>(
         builder: (context, state) {
-          final habilitado = state.config.habilitado;
+          final config = state.config;
+          final habilitado = config.habilitado;
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
@@ -110,7 +113,7 @@ class _AlarmeConfigViewState extends State<_AlarmeConfigView> {
                 for (final som in sonsAlarmeDisponiveis)
                   ListTile(
                     title: Text(nomesDosSons[som] ?? som),
-                    leading: state.config.som == som
+                    leading: config.som == som
                         ? const Icon(Icons.check_circle)
                         : const Icon(Icons.radio_button_unchecked),
                     trailing: IconButton(
@@ -123,6 +126,39 @@ class _AlarmeConfigViewState extends State<_AlarmeConfigView> {
                       unawaited(widget.previa.tocar(som));
                     },
                   ),
+              const Divider(
+                height: 24,
+              ),
+              Text('Adiamento do alarme', style: theme.textTheme.titleMedium),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                children: minutosAdiamentoOpcoes.map((minutos) {
+                  final isSelecionado = config.minutosAdiamento == minutos;
+                  return ChoiceChip(
+                    label: Text('$minutos min'),
+                    selected: isSelecionado,
+                    onSelected: (_) {
+                      context
+                          .read<AlarmeConfigBloc>()
+                          .add(AlterarMinutosAdiamento(minutos));
+                    },
+                    selectedColor: theme.colorScheme.primary,
+                    backgroundColor: theme.colorScheme.surface,
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 12),
+              SwitchListTile(
+                title: const Text('Vibração do alarme'),
+                subtitle: Text(config.vibracaoHabilitada
+                    ? 'Vibração suave ao disparo do alarme.'
+                    : 'Nenhuma vibração no alarme.'),
+                value: config.vibracaoHabilitada,
+                onChanged: (_) {
+                  context.read<AlarmeConfigBloc>().add(const AlternarVibracao());
+                },
+              ),
               if (state.status == AlarmeConfigStatus.erro) ...[
                 const SizedBox(height: 12),
                 Text(

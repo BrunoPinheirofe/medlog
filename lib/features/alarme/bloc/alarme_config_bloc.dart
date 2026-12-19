@@ -43,6 +43,20 @@ class AlarmeConfigBloc extends Bloc<AlarmeConfigEvent, AlarmeConfigState> {
         emit,
       );
     });
+
+    on<AlterarMinutosAdiamento>((event, emit) async {
+      await _salvar(
+        state.config.copyWith(minutosAdiamento: event.minutos),
+        emit,
+      );
+    });
+
+    on<AlternarVibracao>((event, emit) async {
+      await _salvar(
+        state.config.copyWith(vibracaoHabilitada: !state.config.vibracaoHabilitada),
+        emit,
+      );
+    });
   }
 
   final AlarmeConfigRepository _repositorio;

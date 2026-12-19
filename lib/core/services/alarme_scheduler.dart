@@ -53,6 +53,7 @@ class AlarmeScheduler {
         disparos: disparos,
         comSom: config.habilitado,
         som: config.som,
+        vibracaoHabilitada: config.vibracaoHabilitada,
       );
     } catch (_) {
       // Falha de agenda não pode derrubar o fluxo do usuário: alarmes apenas
@@ -99,6 +100,7 @@ class AlarmeScheduler {
       novoDisparo: novo,
       comSom: config.habilitado,
       som: config.som,
+      vibracaoHabilitada: config.vibracaoHabilitada,
     );
   }
 }

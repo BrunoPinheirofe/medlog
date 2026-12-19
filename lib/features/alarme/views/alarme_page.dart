@@ -25,6 +25,8 @@ class AlarmeTocaSomAudio implements AlarmeTocaSom {
   Future<void> parar() => _player.stop();
 }
 
+const List<int> minutosAdiamentoOpcoes = [5, 10, 15, 30];
+
 /// Ciclo do alarme em primeiro plano: som por 60 s, re-toque a cada 5 min,
 /// sem limite — até o usuário agir (FR-014/FR-015).
 class AlarmePage extends StatefulWidget {
@@ -150,15 +152,7 @@ class _AlarmePageState extends State<AlarmePage> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    key: const Key('btn_adiar_alarme'),
-                    onPressed: () => _executarAcao(_service.adiado),
-                    icon: const Icon(Icons.snooze),
-                    label: const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 12),
-                      child: Text('Adiar 15 min'),
-                    ),
-                  ),
+                  _buildAdiarButton(context),
                   const SizedBox(height: 8),
                   TextButton.icon(
                     key: const Key('btn_pular_alarme'),
@@ -183,6 +177,40 @@ class _AlarmePageState extends State<AlarmePage> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildAdiarButton(BuildContext context) {
+    final config = _service.configAtual;
+    final minutosAdiamento = config.minutosAdiamento;
+    return Row(
+      children: [
+        Expanded(
+          child: OutlinedButton.icon(
+            key: const Key('btn_adiar_alarme'),
+            onPressed: () => _executarAcao(() => _service.adiado(minutos: minutosAdiamento)),
+            icon: const Icon(Icons.snooze),
+            label: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Text('Adiar $minutosAdiamento min'),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        PopupMenuButton<int>(
+          key: const Key('btn_opcoes_adiar'),
+          tooltip: 'Outro tempo de adiamento',
+          icon: const Icon(Icons.arrow_drop_down),
+          onSelected: (minutos) => _executarAcao(() => _service.adiado(minutos: minutos)),
+          itemBuilder: (context) => [
+            for (final m in minutosAdiamentoOpcoes)
+              PopupMenuItem(
+                value: m,
+                child: Text('$m min${m == minutosAdiamento ? ' (padrão)' : ''}'),
+              ),
+          ],
+        ),
+      ],
     );
   }
 

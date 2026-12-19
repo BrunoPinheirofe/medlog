@@ -59,7 +59,7 @@ void main() {
     final service = NotificationService(canal: canal);
     final disparo = testeDisparo([_med('m1', 'Dipirona', const TimeOfDay(hour: 8, minute: 0))], const []);
 
-    await service.reagendarDia(dia: dia, disparos: [disparo], comSom: true, som: 'sino');
+    await service.reagendarDia(dia: dia, disparos: [disparo], comSom: true, som: 'sino', vibracaoHabilitada: true);
 
     // 1 disparo inicial + 12 re-toques
     expect(canal.agendados, hasLength(13));
@@ -89,6 +89,7 @@ void main() {
       disparos: [disparo],
       comSom: true,
       som: 'padrao',
+      vibracaoHabilitada: true,
     );
     // agora = 05:00 e fecha à 08:00 — disparo é futuro; agora teste com grupo passado:
     final disparoPassado = testeDisparo(
@@ -104,6 +105,7 @@ void main() {
       disparos: [disparoPassado],
       comSom: true,
       som: 'padrao',
+      vibracaoHabilitada: true,
     );
     expect(canal2.agendados.where((a) => a.id == (disparoPassado.baseId * 100)), isEmpty);
     expect(canal2.cancelados, hasLength(13)); // cadeia inteira cancelada
@@ -123,7 +125,7 @@ void main() {
     );
     final disparo = testeDisparo([_med('m1', 'Dipirona', const TimeOfDay(hour: 8, minute: 0))], [tomada]);
 
-    await service.reagendarDia(dia: dia, disparos: [disparo], comSom: true, som: 'padrao');
+    await service.reagendarDia(dia: dia, disparos: [disparo], comSom: true, som: 'padrao', vibracaoHabilitada: true);
 
     expect(canal.agendados, isEmpty);
     expect(canal.cancelados, hasLength(13));
@@ -157,6 +159,7 @@ void main() {
       novoDisparo: DateTime(2027, 2, 3, 12, 15),
       comSom: true,
       som: 'padrao',
+      vibracaoHabilitada: true,
     );
 
     expect(canal.agendados, hasLength(13));
@@ -171,7 +174,7 @@ void main() {
     final service = NotificationService(canal: canal);
     final disparo = testeDisparo([_med('m1', 'Dipirona', const TimeOfDay(hour: 8, minute: 0))], const []);
 
-    await service.reagendarDia(dia: dia, disparos: [disparo], comSom: false, som: 'padrao');
+    await service.reagendarDia(dia: dia, disparos: [disparo], comSom: false, som: 'padrao', vibracaoHabilitada: true);
 
     expect(canal.agendados.every((a) => !a.comSom), isTrue);
   });
@@ -208,6 +211,7 @@ void main() {
       disparos: [disparo],
       comSom: true,
       som: 'padrao',
+      vibracaoHabilitada: true,
     );
 
     expect(canal.agendados, hasLength(13));

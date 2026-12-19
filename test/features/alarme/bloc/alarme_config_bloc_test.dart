@@ -66,6 +66,28 @@ void main() {
   );
 
   blocTest<AlarmeConfigBloc, AlarmeConfigState>(
+    'AlterarMinutosAdiamento atualiza o tempo de adiamento',
+    build: () => AlarmeConfigBloc(repositorio: FakeConfigRepoMem(const AlarmeConfig())),
+    act: (bloc) => bloc.add(const AlterarMinutosAdiamento(30)),
+    expect: () => [
+      isA<AlarmeConfigState>()
+          .having((s) => s.config.minutosAdiamento, 'minutosAdiamento', 30),
+    ],
+  );
+
+  blocTest<AlarmeConfigBloc, AlarmeConfigState>(
+    'AlternarVibracao alterna o estado da vibracao',
+    build: () => AlarmeConfigBloc(repositorio: FakeConfigRepoMem(const AlarmeConfig())),
+    act: (bloc) => bloc..add(const AlternarVibracao())..add(const AlternarVibracao()),
+    expect: () => [
+      isA<AlarmeConfigState>()
+          .having((s) => s.config.vibracaoHabilitada, 'vibracaoHabilitada', isFalse),
+      isA<AlarmeConfigState>()
+          .having((s) => s.config.vibracaoHabilitada, 'vibracaoHabilitada', isTrue),
+    ],
+  );
+
+  blocTest<AlarmeConfigBloc, AlarmeConfigState>(
     'erro do repositório degrada sem crash: marca status erro e mantém config',
     build: () => AlarmeConfigBloc(
       repositorio: FakeConfigRepoMem(const AlarmeConfig(som: 'suave'), falhar: true),

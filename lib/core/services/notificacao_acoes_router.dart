@@ -1,5 +1,8 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
+import '../../features/alarme/models/alarme_config.dart';
+import '../../features/alarme/repositories/alarme_config_repository.dart';
+import '../../features/alarme/repositories/alarme_config_repository_sqflite.dart';
 import '../../features/medicamentos/repositories/medicamento_repository.dart';
 import '../../features/medicamentos/repositories/medicamento_repository_sqflite.dart';
 import '../../features/doses/models/registro_dose.dart';
@@ -20,17 +23,20 @@ class NotificacaoAcoesRouter {
     AlarmeScheduler? scheduler,
     NotificationService? service,
     AlarmeInappService? inappService,
+    AlarmeConfigRepository? alarmeConfigRepository,
   })  : _doseRepository = doseRepository ?? DoseRepositorySqflite(),
         _medicamentoRepository = medicamentoRepository ?? MedicamentoRepositorySqflite(),
         _scheduler = scheduler ?? AlarmeScheduler.instance,
         _service = service ?? NotificationService.instance,
-        _inappService = inappService ?? AlarmeInappService.instance;
+        _inappService = inappService ?? AlarmeInappService.instance,
+        _alarmeConfigRepository = alarmeConfigRepository ?? AlarmeConfigRepositorySqflite();
 
   final DoseRepository _doseRepository;
   final MedicamentoRepository _medicamentoRepository;
   final AlarmeScheduler _scheduler;
   final NotificationService _service;
   final AlarmeInappService _inappService;
+  final AlarmeConfigRepository _alarmeConfigRepository;
 
   /// Recebe a resposta completa vinda do plugin (clique/ação).
   Future<void> executarResposta(NotificationResponse response) async {
@@ -61,13 +67,20 @@ class NotificacaoAcoesRouter {
         await _registrarGrupo(payload, StatusDose.pulada, agora: agora);
 
       case AcoesAlarme.adiar:
-        // Cancela a cadeia atual e reagenda a dose em +15 min (repetível).
+        // Cancela a cadeia atual e reagenda a dose usando a duração configurada.
         final horario = ScheduleCalculator.parse(payload.horario);
-        final novo = (agora ?? DateTime.now()).add(const Duration(minutes: 15));
+        var config = const AlarmeConfig();
+        try {
+          config = await _alarmeConfigRepository.carregar();
+        } catch (_) {}
+        final novo = (agora ?? DateTime.now()).add(
+          Duration(minutes: config.minutosAdiamento),
+        );
         await _scheduler.reagendarAdiamento(
           payload.dataIso,
           horario,
           novo,
+          configOverride: config,
         );
     }
     _inappService.notificarMudancaExterna();

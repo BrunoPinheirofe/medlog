@@ -7,7 +7,7 @@ class AppDatabase {
   AppDatabase._();
 
   static const String databaseName = 'medlog.db';
-  static const int databaseVersion = 6;
+  static const int databaseVersion = 7;
 
   static Future<Database>? _instance;
 
@@ -76,6 +76,7 @@ class AppDatabase {
     await _createRegistrosDoseTable(db);
     await _migrateV4ParaV5(db);
     await _migrateV5ParaV6(db);
+    await _migrateV6ParaV7(db);
   }
 
   static Future<void> _createRegistrosDoseTable(Database db) async {
@@ -125,6 +126,9 @@ class AppDatabase {
     if (oldVersion < 6 && newVersion >= 6) {
       await _migrateV5ParaV6(db);
     }
+    if (oldVersion < 7 && newVersion >= 7) {
+      await _migrateV6ParaV7(db);
+    }
   }
 
   /// v5→v6: tabelas de check-in diário de sintomas e efeitos colaterais.
@@ -159,6 +163,22 @@ class AppDatabase {
     await db.execute(
       'CREATE INDEX IF NOT EXISTS idx_checkin_efeitos_checkin_id ON checkin_efeitos_colaterais(checkin_id);',
     );
+  }
+
+  /// v6→v7: adiciona campos de configuração do adiamento e vibração.
+  static Future<void> _migrateV6ParaV7(Database db) async {
+    final columns = await db.rawQuery('PRAGMA table_info(alarme_config);');
+    final names = columns.map((c) => c['name'] as String).toSet();
+    if (!names.contains('minutos_adiamento')) {
+      await db.execute(
+        'ALTER TABLE alarme_config ADD COLUMN minutos_adiamento INTEGER NOT NULL DEFAULT 15;',
+      );
+    }
+    if (!names.contains('vibracao_habilitada')) {
+      await db.execute(
+        'ALTER TABLE alarme_config ADD COLUMN vibracao_habilitada INTEGER NOT NULL DEFAULT 1;',
+      );
+    }
   }
 
   /// v4→v5: tabela de configurações do alarme de medicamentos (linha única).

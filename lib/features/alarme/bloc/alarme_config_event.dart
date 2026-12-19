@@ -26,3 +26,18 @@ class AlterarSom extends AlarmeConfigEvent {
   @override
   List<Object?> get props => [som];
 }
+
+/// Altera o tempo de adiamento do alarme.
+class AlterarMinutosAdiamento extends AlarmeConfigEvent {
+  const AlterarMinutosAdiamento(this.minutos);
+
+  final int minutos;
+
+  @override
+  List<Object?> get props => [minutos];
+}
+
+/// Alterna o estado da vibração do alarme.
+class AlternarVibracao extends AlarmeConfigEvent {
+  const AlternarVibracao();
+}

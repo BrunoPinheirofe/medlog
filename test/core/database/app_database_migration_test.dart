@@ -343,5 +343,38 @@ void main() {
     await AppDatabase.migrate(db, 6, AppDatabase.databaseVersion);
     await db.close();
   });
+
+  test('migra da versão 6 para a versão 7 adicionando minutos_adiamento e vibracao_habilitada na alarme_config', () async {
+    final db = await databaseFactory.openDatabase(
+      inMemoryDatabasePath,
+      options: OpenDatabaseOptions(
+        version: 6,
+        onConfigure: AppDatabase.configureForeignKeys,
+        onCreate: (db, _) async {
+          await db.execute('''
+            CREATE TABLE alarme_config (
+              id INTEGER PRIMARY KEY CHECK (id = 1),
+              som TEXT NOT NULL DEFAULT 'padrao',
+              habilitado INTEGER NOT NULL DEFAULT 1
+            );
+          ''');
+          await db.execute(
+            "INSERT INTO alarme_config (id, som, habilitado) VALUES (1, 'sino', 1);",
+          );
+        },
+      ),
+    );
+
+    await AppDatabase.migrate(db, 6, 7);
+
+    final configRows = await db.query('alarme_config');
+    expect(configRows, hasLength(1));
+    expect(configRows.first['som'], 'sino');
+    expect(configRows.first['habilitado'], 1);
+    expect(configRows.first['minutos_adiamento'], 15);
+    expect(configRows.first['vibracao_habilitada'], 1);
+
+    await db.close();
+  });
 }
 

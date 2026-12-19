@@ -146,15 +146,16 @@ class AlarmeInappService extends ChangeNotifier {
     _encerrarDisparo();
   }
 
-  /// Ação "Adiar 15 min" na tela de alarme: reagenda in-app + cadeia OS.
-  Future<void> adiado({DateTime? agora}) async {
+  /// Ação "Adiar X min" na tela de alarme: reagenda in-app + cadeia OS.
+  Future<void> adiado({int minutos = 15, DateTime? agora}) async {
     final disparo = _disparoAtivo;
     if (disparo == null) return;
-    final novo = (agora ?? DateTime.now()).add(const Duration(minutes: 15));
+    final novo = (agora ?? DateTime.now()).add(Duration(minutes: minutos));
     final chave = _chaveDe(disparo);
     _adiamentosHoje[chave] = novo;
     _disparadosHoje.remove(chave);
-    await _scheduler.reagendarAdiamento(disparo.dataIso, disparo.horario, novo);
+    await _scheduler.reagendarAdiamento(disparo.dataIso, disparo.horario, novo,
+        configOverride: _configAtual);
     _encerrarDisparo();
   }
 

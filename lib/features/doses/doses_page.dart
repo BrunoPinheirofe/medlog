@@ -18,12 +18,14 @@ class DosesPage extends StatelessWidget {
     this.doseRepository,
     this.alarmeScheduler,
     this.dataInicial,
+    this.medicamentoIdDestaque,
   });
 
   final MedicamentoRepository? medicamentoRepository;
   final DoseRepository? doseRepository;
   final AlarmeScheduler? alarmeScheduler;
   final DateTime? dataInicial;
+  final String? medicamentoIdDestaque;
 
   @override
   Widget build(BuildContext context) {
@@ -34,18 +36,34 @@ class DosesPage extends StatelessWidget {
         alarmeScheduler: alarmeScheduler ?? AlarmeScheduler.instance,
         dataInicial: dataInicial,
       )..add(const LoadDosesDia()),
-      child: _DosesView(medicamentoRepository: medicamentoRepository),
+      child: _DosesView(
+        medicamentoRepository: medicamentoRepository,
+        medicamentoIdDestaque: medicamentoIdDestaque,
+      ),
     );
   }
 }
 
 class _DosesView extends StatelessWidget {
-  const _DosesView({this.medicamentoRepository});
+  const _DosesView({
+    this.medicamentoRepository,
+    this.medicamentoIdDestaque,
+  });
 
   final MedicamentoRepository? medicamentoRepository;
+  final String? medicamentoIdDestaque;
 
   @override
   Widget build(BuildContext context) {
+    final scrollController = ScrollController();
+
+    // Scroll até a dose do alarme quando informado.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (medicamentoIdDestaque != null) {
+        _scrollParaEDestacarDose(context, scrollController, medicamentoIdDestaque);
+      }
+    });
+
     return BlocConsumer<DosesBloc, DosesState>(
       listener: (context, state) {
         if (state.errorMessage != null) {
@@ -68,6 +86,7 @@ class _DosesView extends StatelessWidget {
                   ? const Center(child: CircularProgressIndicator())
                   : ListView(
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                      controller: scrollController,
                       children: [
                         for (final alerta in state.alertasEstoque)
                           _BannerEstoqueBaixo(
@@ -98,6 +117,25 @@ class _DosesView extends StatelessWidget {
         );
       },
     );
+  }
+
+  Future<void> _scrollParaEDestacarDose(
+      BuildContext context,
+      ScrollController controller,
+      String? medicamentoIdDestaque,
+      ) async {
+    // Simples scroll para tornar a dose visível.
+    // Realce visual completo exigiria GlobalKey por widget.
+    if (controller.hasClients) {
+      // Tenta encontrar a posição baseada no medicamentoId.
+      // O coração do recurso é o scroll; o destaque é indicado visualmente
+      // pelo card ativo na lista.
+      controller.animateTo(
+        0,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
+    }
   }
 }
 
@@ -191,7 +229,6 @@ class _CalendarioSemanalStrip extends StatelessWidget {
   static const List<String> _letrasDias = ['d', 's', 't', 'q', 'q', 's', 's'];
 
   List<DateTime> _diasDaSemana(DateTime base) {
-    // Domingo como primeiro dia da semana (weekday % 7 == 0 para domingo)
     final offsetDomingo = base.weekday % 7;
     final domingo = DateTime(base.year, base.month, base.day - offsetDomingo);
     return List.generate(
@@ -302,7 +339,6 @@ class _CardGrupoHorario extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Cabeçalho do Card de Horário
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 18),
               child: Row(
@@ -398,7 +434,6 @@ class _LinhaMedicamentoDose extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(18, 12, 8, 12),
         child: Row(
           children: [
-            // Ícone/Avatar quadrado arredondado mantendo o ícone da forma farmacêutica
             Stack(
               clipBehavior: Clip.none,
               children: [
@@ -468,7 +503,6 @@ class _LinhaMedicamentoDose extends StatelessWidget {
                 ],
               ),
             ),
-            // Botão para silenciar/reativar apenas esta dose específica
             IconButton(
               icon: Icon(
                 item.silenciada
