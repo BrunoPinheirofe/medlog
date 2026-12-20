@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../domain/estoque_dose_calculator.dart';
@@ -220,6 +222,41 @@ class _DetalheMedicamentoPageState extends State<DetalheMedicamentoPage> {
             ),
           ),
           const SizedBox(height: 16),
+
+          if (_medicamento.temFotos) ...[
+            _SecaoInfoCard(
+              icone: Icons.photo_library_outlined,
+              titulo: 'Fotos do Medicamento',
+              children: [
+                Row(
+                  children: [
+                    if (_medicamento.fotoUrl != null &&
+                        _medicamento.fotoUrl!.trim().isNotEmpty)
+                      Expanded(
+                        child: _FotoDetalheTile(
+                          rotulo: 'Caixa',
+                          caminho: _medicamento.fotoUrl!,
+                        ),
+                      ),
+                    if (_medicamento.fotoUrl != null &&
+                        _medicamento.fotoUrl!.trim().isNotEmpty &&
+                        _medicamento.fotoComprimidoUrl != null &&
+                        _medicamento.fotoComprimidoUrl!.trim().isNotEmpty)
+                      const SizedBox(width: 12),
+                    if (_medicamento.fotoComprimidoUrl != null &&
+                        _medicamento.fotoComprimidoUrl!.trim().isNotEmpty)
+                      Expanded(
+                        child: _FotoDetalheTile(
+                          rotulo: 'Comprimido',
+                          caminho: _medicamento.fotoComprimidoUrl!,
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+          ],
 
           // Seção: Posologia e Duração
           _SecaoInfoCard(
@@ -465,4 +502,65 @@ String _formatarDataDetalhe(DateTime data) {
   final m = data.month.toString().padLeft(2, '0');
   final y = data.year.toString().padLeft(4, '0');
   return '$d/$m/$y';
+}
+
+class _FotoDetalheTile extends StatelessWidget {
+  const _FotoDetalheTile({required this.rotulo, required this.caminho});
+
+  final String rotulo;
+  final String caminho;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final file = File(caminho);
+    final existe = file.existsSync();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: existe
+              ? () => showDialog<void>(
+                    context: context,
+                    builder: (_) => Dialog(
+                      child: InteractiveViewer(
+                        child: Image.file(file, fit: BoxFit.contain),
+                      ),
+                    ),
+                  )
+              : null,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: existe
+                ? Image.file(
+                    file,
+                    height: 120,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                  )
+                : Container(
+                    height: 120,
+                    width: double.infinity,
+                    color: theme.colorScheme.surfaceContainerHighest,
+                    alignment: Alignment.center,
+                    child: Icon(
+                      Icons.broken_image_outlined,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          rotulo,
+          style: theme.textTheme.bodySmall?.copyWith(
+            fontWeight: FontWeight.w600,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+  }
 }

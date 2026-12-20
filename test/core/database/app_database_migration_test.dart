@@ -464,5 +464,62 @@ void main() {
 
     await db.close();
   });
+
+  test('migra da versão 9 para a versão 10 adicionando foto_comprimido_url em medicamentos', () async {
+    final db = await databaseFactory.openDatabase(
+      inMemoryDatabasePath,
+      options: OpenDatabaseOptions(
+        version: 9,
+        onConfigure: AppDatabase.configureForeignKeys,
+        onCreate: (db, _) async {
+          await db.execute('''
+            CREATE TABLE medicamentos (
+              id TEXT PRIMARY KEY,
+              nome TEXT NOT NULL,
+              forma TEXT NOT NULL,
+              frequencia TEXT NOT NULL,
+              dose_valor REAL,
+              dose_unidade TEXT,
+              cor_hex INTEGER,
+              uso_continuo INTEGER NOT NULL DEFAULT 1,
+              duracao_dias INTEGER,
+              data_inicio TEXT,
+              instrucoes TEXT,
+              intervalo_horas INTEGER,
+              estoque_atual REAL NOT NULL DEFAULT 0,
+              estoque_minimo INTEGER NOT NULL DEFAULT 5,
+              foto_url TEXT,
+              estimulante INTEGER NOT NULL DEFAULT 0,
+              criado_em INTEGER NOT NULL,
+              atualizado_em INTEGER NOT NULL
+            );
+          ''');
+          await db.insert('medicamentos', {
+            'id': 'med-v9',
+            'nome': 'Ritalina',
+            'forma': 'comprimido',
+            'frequencia': 'duasVezes',
+            'uso_continuo': 1,
+            'estoque_atual': 20,
+            'estoque_minimo': 5,
+            'foto_url': '/tmp/caixa.jpg',
+            'estimulante': 1,
+            'criado_em': 1000,
+            'atualizado_em': 1000,
+          });
+        },
+      ),
+    );
+
+    await AppDatabase.migrate(db, 9, 10);
+
+    final rows = await db.query('medicamentos', where: 'id = ?', whereArgs: ['med-v9']);
+    expect(rows, hasLength(1));
+    expect(rows.first['foto_url'], '/tmp/caixa.jpg');
+    expect(rows.first.containsKey('foto_comprimido_url'), isTrue);
+    expect(rows.first['foto_comprimido_url'], isNull);
+
+    await db.close();
+  });
 }
 

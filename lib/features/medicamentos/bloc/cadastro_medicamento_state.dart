@@ -18,6 +18,7 @@ class CadastroMedicamentoState extends Equatable {
   final int estoqueMinimo;
   final String instrucoes;
   final String? fotoUrl;
+  final String? fotoComprimidoUrl;
   final bool estimulante;
   final bool isSubmitting;
   final bool isSuccess;
@@ -42,6 +43,7 @@ class CadastroMedicamentoState extends Equatable {
     this.estoqueMinimo = 5,
     this.instrucoes = '',
     this.fotoUrl,
+    this.fotoComprimidoUrl,
     this.estimulante = false,
     this.isSubmitting = false,
     this.isSuccess = false,
@@ -67,6 +69,7 @@ class CadastroMedicamentoState extends Equatable {
       estoqueMinimo: m.estoqueMinimo,
       instrucoes: m.instrucoes ?? '',
       fotoUrl: m.fotoUrl,
+      fotoComprimidoUrl: m.fotoComprimidoUrl,
       estimulante: m.estimulante,
     );
   }
@@ -138,6 +141,7 @@ class CadastroMedicamentoState extends Equatable {
       estoqueAtual: estoqueAtual,
       estoqueMinimo: estoqueMinimo,
       fotoUrl: fotoUrl,
+      fotoComprimidoUrl: fotoComprimidoUrl,
       estimulante: estimulante,
     );
   }
@@ -161,6 +165,9 @@ class CadastroMedicamentoState extends Equatable {
     int? estoqueMinimo,
     String? instrucoes,
     String? fotoUrl,
+    bool clearFotoUrl = false,
+    String? fotoComprimidoUrl,
+    bool clearFotoComprimidoUrl = false,
     bool? estimulante,
     bool? isSubmitting,
     bool? isSuccess,
@@ -184,7 +191,10 @@ class CadastroMedicamentoState extends Equatable {
       estoqueAtual: estoqueAtual ?? this.estoqueAtual,
       estoqueMinimo: estoqueMinimo ?? this.estoqueMinimo,
       instrucoes: instrucoes ?? this.instrucoes,
-      fotoUrl: fotoUrl ?? this.fotoUrl,
+      fotoUrl: clearFotoUrl ? null : (fotoUrl ?? this.fotoUrl),
+      fotoComprimidoUrl: clearFotoComprimidoUrl
+          ? null
+          : (fotoComprimidoUrl ?? this.fotoComprimidoUrl),
       estimulante: estimulante ?? this.estimulante,
       isSubmitting: isSubmitting ?? this.isSubmitting,
       isSuccess: isSuccess ?? this.isSuccess,
@@ -212,6 +222,7 @@ class CadastroMedicamentoState extends Equatable {
         estoqueMinimo,
         instrucoes,
         fotoUrl,
+        fotoComprimidoUrl,
         estimulante,
         isSubmitting,
         isSuccess,

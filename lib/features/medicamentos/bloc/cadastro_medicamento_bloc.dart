@@ -170,7 +170,17 @@ class CadastroMedicamentoBloc
     });
 
     on<UpdateFoto>((event, emit) {
-      emit(state.copyWith(fotoUrl: event.fotoUrl));
+      emit(state.copyWith(
+        fotoUrl: event.fotoUrl,
+        clearFotoUrl: event.fotoUrl == null,
+      ));
+    });
+
+    on<UpdateFotoComprimido>((event, emit) {
+      emit(state.copyWith(
+        fotoComprimidoUrl: event.fotoComprimidoUrl,
+        clearFotoComprimidoUrl: event.fotoComprimidoUrl == null,
+      ));
     });
 
     on<UpdateEstimulante>((event, emit) {

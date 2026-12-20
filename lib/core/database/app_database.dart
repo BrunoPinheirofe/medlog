@@ -7,7 +7,7 @@ class AppDatabase {
   AppDatabase._();
 
   static const String databaseName = 'medlog.db';
-  static const int databaseVersion = 9;
+  static const int databaseVersion = 10;
 
   static Future<Database>? _instance;
 
@@ -59,6 +59,7 @@ class AppDatabase {
         estoque_atual REAL NOT NULL DEFAULT 0,
         estoque_minimo INTEGER NOT NULL DEFAULT 5,
         foto_url TEXT,
+        foto_comprimido_url TEXT,
         estimulante INTEGER NOT NULL DEFAULT 0,
         criado_em INTEGER NOT NULL,
         atualizado_em INTEGER NOT NULL
@@ -137,6 +138,21 @@ class AppDatabase {
     }
     if (oldVersion < 9 && newVersion >= 9) {
       await _migrateV8ParaV9(db);
+    }
+    if (oldVersion < 10 && newVersion >= 10) {
+      await _migrateV9ParaV10(db);
+    }
+  }
+
+  /// v9→v10: adiciona coluna foto_comprimido_url para até 2 fotos locais (caixa + comprimido).
+  static Future<void> _migrateV9ParaV10(Database db) async {
+    final columns = await db.rawQuery('PRAGMA table_info(medicamentos);');
+    if (columns.isEmpty) return;
+    final names = columns.map((c) => c['name'] as String).toSet();
+    if (!names.contains('foto_comprimido_url')) {
+      await db.execute(
+        'ALTER TABLE medicamentos ADD COLUMN foto_comprimido_url TEXT;',
+      );
     }
   }
 

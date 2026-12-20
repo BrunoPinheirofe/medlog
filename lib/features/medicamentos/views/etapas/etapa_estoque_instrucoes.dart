@@ -1,10 +1,14 @@
+import 'dart:io';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../bloc/cadastro_medicamento_bloc.dart';
 import '../../domain/estoque_dose_calculator.dart';
 import '../../domain/schedule_calculator.dart';
 import '../../models/medicamento.dart';
+import '../../services/medicamento_foto_service.dart';
 
 class EtapaEstoqueInstrucoes extends StatefulWidget {
   const EtapaEstoqueInstrucoes({super.key});
@@ -17,6 +21,7 @@ class _EtapaEstoqueInstrucoesState extends State<EtapaEstoqueInstrucoes> {
   late final TextEditingController _estoqueAtualController;
   late final TextEditingController _estoqueMinimoController;
   late final TextEditingController _instrucoesController;
+  final MedicamentoFotoService _fotoService = MedicamentoFotoService();
 
   static const List<String> _instrucoesSugeridas = [
     'Em jejum',
@@ -64,6 +69,142 @@ class _EtapaEstoqueInstrucoesState extends State<EtapaEstoqueInstrucoes> {
             estoqueMinimo: state.estoqueMinimo,
           ),
         );
+  }
+
+  Future<void> _escolherFoto({required bool isCaixa}) async {
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: const Text('Tirar foto'),
+              onTap: () => Navigator.of(sheetContext).pop(ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Escolher da galeria'),
+              onTap: () => Navigator.of(sheetContext).pop(ImageSource.gallery),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source == null || !mounted) return;
+
+    try {
+      final caminho = await _fotoService.selecionarESalvar(
+        source: source,
+        tipo: isCaixa ? 'caixa' : 'comprimido',
+      );
+      if (caminho == null || !mounted) return;
+      final bloc = context.read<CadastroMedicamentoBloc>();
+      if (isCaixa) {
+        bloc.add(UpdateFoto(caminho));
+      } else {
+        bloc.add(UpdateFotoComprimido(caminho));
+      }
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Não foi possível acessar a câmera ou galeria agora.'),
+          ),
+        );
+    }
+  }
+
+  Widget _buildSeletorFoto({
+    required BuildContext context,
+    required String titulo,
+    required String? caminhoFoto,
+    required VoidCallback onSelecionar,
+    required VoidCallback onRemover,
+    required Key botaoKey,
+  }) {
+    final theme = Theme.of(context);
+    final temFoto = caminhoFoto != null && caminhoFoto.trim().isNotEmpty;
+    final arquivo = temFoto ? File(caminhoFoto) : null;
+    final existe = arquivo != null && arquivo.existsSync();
+
+    return Expanded(
+      child: Card(
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(
+            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.7),
+          ),
+        ),
+        child: InkWell(
+          key: botaoKey,
+          borderRadius: BorderRadius.circular(14),
+          onTap: onSelecionar,
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: Column(
+              children: [
+                if (existe)
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.file(
+                      arquivo,
+                      height: 88,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                    ),
+                  )
+                else
+                  Container(
+                    height: 88,
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.surfaceContainerHighest
+                          .withValues(alpha: 0.5),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(
+                      Icons.add_a_photo_outlined,
+                      color: theme.colorScheme.primary,
+                      size: 28,
+                    ),
+                  ),
+                const SizedBox(height: 8),
+                Text(
+                  titulo,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                if (temFoto)
+                  TextButton.icon(
+                    onPressed: onRemover,
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      foregroundColor: theme.colorScheme.error,
+                    ),
+                    icon: const Icon(Icons.delete_outline, size: 16),
+                    label: const Text('Remover'),
+                  )
+                else
+                  Text(
+                    'Toque para adicionar',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -240,6 +381,46 @@ class _EtapaEstoqueInstrucoesState extends State<EtapaEstoqueInstrucoes> {
                       ),
                     );
               },
+            ),
+
+            const SizedBox(height: 20),
+
+            // Fotos locais (História 1.1)
+            Text(
+              'Fotos do Medicamento (opcional)',
+              style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Salvas apenas neste aparelho para ajudar a identificar o remédio certo.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                _buildSeletorFoto(
+                  context: context,
+                  titulo: 'Foto da caixa',
+                  caminhoFoto: state.fotoUrl,
+                  botaoKey: const Key('btn_foto_caixa'),
+                  onSelecionar: () => _escolherFoto(isCaixa: true),
+                  onRemover: () =>
+                      context.read<CadastroMedicamentoBloc>().add(const UpdateFoto(null)),
+                ),
+                const SizedBox(width: 12),
+                _buildSeletorFoto(
+                  context: context,
+                  titulo: 'Foto do comprimido',
+                  caminhoFoto: state.fotoComprimidoUrl,
+                  botaoKey: const Key('btn_foto_comprimido'),
+                  onSelecionar: () => _escolherFoto(isCaixa: false),
+                  onRemover: () => context
+                      .read<CadastroMedicamentoBloc>()
+                      .add(const UpdateFotoComprimido(null)),
+                ),
+              ],
             ),
 
             const SizedBox(height: 20),

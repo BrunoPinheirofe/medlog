@@ -123,6 +123,7 @@ class Medicamento extends Equatable {
   final double estoqueAtual;
   final int estoqueMinimo;
   final String? fotoUrl;
+  final String? fotoComprimidoUrl;
   final bool estimulante;
 
   const Medicamento({
@@ -142,8 +143,13 @@ class Medicamento extends Equatable {
     this.estoqueAtual = 0,
     this.estoqueMinimo = 5,
     this.fotoUrl,
+    this.fotoComprimidoUrl,
     this.estimulante = false,
   });
+
+  bool get temFotos =>
+      (fotoUrl != null && fotoUrl!.trim().isNotEmpty) ||
+      (fotoComprimidoUrl != null && fotoComprimidoUrl!.trim().isNotEmpty);
 
   /// Verifica se o tratamento está ativo na [data] (ignorando horas/minutos).
   bool estaAtivoNaData(DateTime data) {
@@ -188,6 +194,7 @@ class Medicamento extends Equatable {
     double? estoqueAtual,
     int? estoqueMinimo,
     String? fotoUrl,
+    String? fotoComprimidoUrl,
     bool? estimulante,
   }) {
     return Medicamento(
@@ -207,6 +214,7 @@ class Medicamento extends Equatable {
       estoqueAtual: estoqueAtual ?? this.estoqueAtual,
       estoqueMinimo: estoqueMinimo ?? this.estoqueMinimo,
       fotoUrl: fotoUrl ?? this.fotoUrl,
+      fotoComprimidoUrl: fotoComprimidoUrl ?? this.fotoComprimidoUrl,
       estimulante: estimulante ?? this.estimulante,
     );
   }
@@ -229,6 +237,7 @@ class Medicamento extends Equatable {
         estoqueAtual,
         estoqueMinimo,
         fotoUrl,
+        fotoComprimidoUrl,
         estimulante,
       ];
 }
