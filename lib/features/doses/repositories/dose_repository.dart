@@ -7,6 +7,9 @@ abstract class DoseRepository {
   /// Retorna todos os registros de dose da [dataIso] (`YYYY-MM-DD`).
   Future<List<RegistroDose>> getByData(String dataIso);
 
+  /// Retorna todos os registros de dose no intervalo `[dataInicioIso, dataFimIso]`.
+  Future<List<RegistroDose>> getPeriodo(String dataInicioIso, String dataFimIso);
+
   /// Registra ou atualiza o status de uma dose agendada e ajusta o estoque
   /// descontando a dose consumida ao marcar como tomada (piso 0) e estornando
   /// o valor efetivamente descontado ao sair de tomada.

@@ -28,6 +28,18 @@ class DoseRepositorySqflite implements DoseRepository {
   }
 
   @override
+  Future<List<RegistroDose>> getPeriodo(String dataInicioIso, String dataFimIso) async {
+    final db = await _databaseProvider();
+    final rows = await db.query(
+      'registros_dose',
+      where: 'data >= ? AND data <= ?',
+      whereArgs: [dataInicioIso, dataFimIso],
+      orderBy: 'data DESC, horario ASC, registrado_em ASC',
+    );
+    return [for (final row in rows) RegistroDose.fromRow(row)];
+  }
+
+  @override
   Future<void> registrarStatusDose({
     required Medicamento medicamento,
     required String dataIso,

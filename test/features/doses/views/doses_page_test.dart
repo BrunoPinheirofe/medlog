@@ -23,6 +23,13 @@ class FakeDoseRepository implements DoseRepository {
   }
 
   @override
+  Future<List<RegistroDose>> getPeriodo(String dataInicioIso, String dataFimIso) async {
+    return store.values
+        .where((r) => r.data.compareTo(dataInicioIso) >= 0 && r.data.compareTo(dataFimIso) <= 0)
+        .toList();
+  }
+
+  @override
   Future<void> registrarStatusDose({
     required Medicamento medicamento,
     required String dataIso,
