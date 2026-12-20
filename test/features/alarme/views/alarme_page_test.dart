@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart' hide TimeOfDay;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide TimeOfDay;
 import 'package:material_ui/material_ui.dart' as mui;
 import 'package:medlog/core/services/alarme_inapp_service.dart';
 import 'package:medlog/core/services/alarme_scheduler.dart';

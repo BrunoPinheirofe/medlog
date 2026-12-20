@@ -17,35 +17,40 @@
 ## 🛠️ Stack Tecnológica
 
 - **Framework:** [Flutter](https://flutter.dev/)
-- **Gerenciamento de Estado:** [`flutter_riverpod`](https://riverpod.dev/)
-- **Banco de Dados Local:** [`sqflite`](https://pub.dev/packages/sqflite) (SQLite)
+- **Gerenciamento de Estado:** [`flutter_bloc`](https://pub.dev/packages/flutter_bloc) (BLoC)
+- **Banco de Dados Local:** [`sqflite`](https://pub.dev/packages/sqflite) (SQLite com migrations versionadas até v10)
 - **Notificações:** [`flutter_local_notifications`](https://pub.dev/packages/flutter_local_notifications)
+- **Fotos Locais:** [`image_picker`](https://pub.dev/packages/image_picker) + [`path_provider`](https://pub.dev/packages/path_provider)
 - **Temas:** [`flex_color_scheme`](https://pub.dev/packages/flex_color_scheme)
 
 ---
 
 ## 🏛️ Arquitetura do Projeto
 
-O aplicativo segue o padrão **MVVM Modular (Feature-First)**, separando o código de acordo com a funcionalidade e dividindo as responsabilidades de forma clara:
+O aplicativo segue o padrão **Feature-First com BLoC e Repositories**, separando o código por funcionalidade com responsabilidades claras:
 
-1. **View (Apresentação):** Widgets e Telas. Não contém lógica de negócios.
-2. **ViewModel (Gerenciamento de Estado):** Utiliza Riverpod (`Notifier`, `AsyncNotifier`) para processar a lógica e conectar a View aos Repositories e Services.
-3. **Repository (Acesso a Dados):** Camada de acesso ao banco de dados SQLite (`sqflite`). Realiza as operações de CRUD.
-4. **Service:** Lida com recursos nativos do dispositivo (ex: Notificações, Câmera).
+1. **Views (Apresentação):** Widgets e telas usando `package:material_ui/material_ui.dart`. Consomem estados e disparam eventos.
+2. **BLoC (Lógica de Estado):** Utiliza `flutter_bloc` (`Bloc`, `Events`, `States`) para orquestrar regras de negócio e conectar a UI aos Repositories e Services.
+3. **Domain (Regras Puras):** Calculadoras testáveis sem dependência de UI (ex.: horários, consumo/alerta de estoque, segurança de dose dupla e estimulante).
+4. **Repository (Acesso a Dados):** Camada de persistência local em SQLite (`sqflite`) com migrations versionadas em `AppDatabase`.
+5. **Service:** Integração com recursos nativos do dispositivo (ex.: notificações/alarmes, armazenamento local de fotos).
 
 ### Estrutura de Pastas
 
 ```text
 lib/
 ├── core/                       # Código compartilhado por todo o app
-│   ├── database/               # Configuração e inicialização do SQLite
-│   ├── services/               # Serviços do dispositivo (ex: notificações)
-│   ├── theme/                  # Gerenciamento de cores e temas
-│   └── utils/                  # Formatadores e helpers gerais
-└── features/                   # Módulos do app baseados em funcionalidades
-    ├── checkin/                # Diário rápido e acompanhamento
-    ├── doses/                  # Registros de tomada dos medicamentos
-    └── medicamentos/           # Gerenciamento (CRUD) de medicamentos
+│   ├── database/               # Configuração e migrations do SQLite (v1..v10)
+│   ├── layout/                 # Navegação principal (MainLayout)
+│   ├── services/               # Alarmes, notificações e roteamento de ações
+│   └── theme/                  # Temas claro e escuro
+└── features/                   # Módulos do app por funcionalidade
+    ├── alarme/                 # Configuração e tela cheia do alarme
+    ├── checkin/                # Diário rápido e efeitos colaterais
+    ├── configuracoes/          # Alertas críticos e privacidade 100% offline
+    ├── doses/                  # Agenda diária, prevenção de dose dupla e estimulante
+    ├── historico/              # Linha do tempo simples de doses e check-ins
+    └── medicamentos/           # CRUD, estoque, horários e fotos locais
 ```
 
 ---

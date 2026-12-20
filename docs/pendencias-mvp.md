@@ -16,13 +16,12 @@
 
 ## 🔴 Épico 1 — Cadastro e Gestão de Medicamentos
 
-### 1.1 — Fotos da caixa e do comprimido
-- **Status:** campo `fotoUrl` existe no model (`Medicamento`), mas nada o preenche.
-- **Falta:**
-  - UI no cadastro para anexar até 2 fotos (caixa + comprimido), câmera ou galeria.
-  - Service de armazenamento local (copiar arquivo para diretório do app e salvar o path).
-  - Exibir a(s) foto(s) na tela de detalhes.
-- **Dependência:** pacote `image_picker` (ou similar) — ainda não está no `pubspec.yaml`.
+### 1.1 — Fotos da caixa e do comprimido ✅ Concluído
+- **Status:** Implementado na branch `feature/finalizar-mvp`.
+- **Entregue:**
+  - Dependência `image_picker` adicionada ao `pubspec.yaml` e `MedicamentoFotoService` copiando imagens para `<docs>/medicamentos_fotos/` via `path_provider` (100% local).
+  - Coluna `foto_comprimido_url` adicionada em `medicamentos` (migração SQLite `v9→v10`), reutilizando `foto_url` para a foto da caixa.
+  - UI na etapa 4 do cadastro/edição para adicionar (câmera ou galeria) e remover até 2 fotos locais, além de exibição com preview/zoom na `DetalheMedicamentoPage`.
 
 ### 1.2 — Baixa automática de estoque ✅ Concluído (`001-baixa-automatica-estoque`)
 - **Status:** Implementado.
@@ -50,21 +49,26 @@
   - Ações na notificação: **"Tomei"** (registra todo o grupo, respeitando a dose dupla) e **"Adiar 15 min"** (repetível, sem limite no app aberto; cadeia no background limitada a ~1 h/12 rodadas — research R3).
   - Tela cheia in-app com som (60 s, re-toque a cada 5 min, sem limite) e sons gentis configuráveis (`padrao`/`suave`/`sino`), pt-BR sem tom de cobrança.
 
-### 2.2 — Prevenção de dose dupla
-- **Falta:**
-  - Se o usuário tentar registrar "Tomei" para dose que já foi tomada no mesmo horário/turno, mostrar aviso em destaque (tela vermelha): *"Você já registrou esta dose hoje às HH:mm! Tem certeza?"*.
-  - Exigir confirmação explícita antes de gravar o registro extra.
-- **Ponto de encaixe:** fluxo de registro de dose em `doses_bloc.dart` / `doses_page.dart`.
+### 2.2 — Prevenção de dose dupla ✅ Concluído
+- **Status:** Implementado na branch `feature/finalizar-mvp`.
+- **Entregue:**
+  - Helpers puros em `lib/features/doses/domain/seguranca_dose_calculator.dart` detectando dose já tomada no mesmo horário ou turno (`manha`, `tarde`, `noite`).
+  - Diálogo em destaque vermelho (`showAlertaDoseDuplaDialog`) com a mensagem *"Você já registrou esta dose hoje às HH:mm! Tem certeza?"* exigindo confirmação explícita antes de registrar dose extra (respeitando baixa/estorno de estoque).
+  - Acionado tanto pelo menu **"Tomar novamente"** em uma dose já tomada quanto ao tentar registrar dose extra no mesmo horário/turno.
 
-### 2.3 — Alertas críticos (furar "Não Perturbe")
-- **Falta:**
-  - Opção de configuração "Alertas Críticos" (tocar mesmo em silencioso).
-  - Pode depender da tela de Configurações (ver Telas) e de APIs nativas (canal de notificação com `IMPORTANCE_HIGH` / DND bypass no Android).
+### 2.3 — Alertas críticos (furar "Não Perturbe") ✅ Concluído
+- **Status:** Implementado na branch `feature/finalizar-mvp`.
+- **Entregue:**
+  - Campo `alertas_criticos` persistido em `alarme_config` (migração SQLite `v8→v9`), conectado a `AlarmeConfig`, `AlarmeConfigBloc`, `AlarmeScheduler` e `NotificationService`.
+  - Canais Android dedicados com `bypassDnd: true` e permissão `ACCESS_NOTIFICATION_POLICY` no `AndroidManifest.xml`.
+  - **Observação de plataforma:** no Android, o usuário precisa autorizar o acesso ao "Não Perturbe" nas configurações do sistema se o aparelho bloquear; no iOS, `critical` alerts exigem entitlement especial da Apple, mantendo `InterruptionLevel.timeSensitive` como alternativa segura.
 
-### 2.4 — Aviso de estimulante à noite
-- **Falta:**
-  - Flag "Este remédio é estimulante?" no cadastro (coluna no banco + model + etapa do formulário).
-  - Ao marcar "Tomei" após horário de corte (ex: 17h), perguntar: *"Tomar este medicamento agora pode atrapalhar seu sono. Tem certeza?"*.
+### 2.4 — Aviso de estimulante à noite ✅ Concluído
+- **Status:** Implementado na branch `feature/finalizar-mvp`.
+- **Entregue:**
+  - Campo `estimulante` (`INTEGER NOT NULL DEFAULT 0`) adicionado em `medicamentos` (migração SQLite `v7→v8`), model `Medicamento`, mappers e `CadastroMedicamentoBloc`.
+  - Switch **"Este remédio é estimulante?"** na etapa 4 do cadastro/edição e indicador na tela de detalhes.
+  - Ao tentar marcar "Tomei" (ou registrar dose extra) após `17:00`, exibe confirmação: *"Tomar este medicamento agora pode atrapalhar seu sono. Tem certeza?"*.
 
 ---
 
@@ -80,23 +84,22 @@
 
 ---
 
-## ⚪ Telas do MVP ainda não criadas
+## ✅ Telas do MVP concluídas
 
-### 4. Tela de Histórico
-- Linha do tempo simples dos dias passados: doses tomadas/puladas + registros de humor. Sem gráficos complexos.
-- Depende do Check-in (Épico 3) para ter dados de humor.
+### 4. Tela de Histórico ✅ Concluído
+- Linha do tempo simples (`lib/features/historico/`) em ordem cronológica reversa combinando doses tomadas/puladas/extras e resumo dos check-ins diários (sem gráficos complexos).
+- Nova aba **Histórico** no `MainLayout`.
 
-### 5. Tela de Configurações
-- Toggle "Alertas críticos fura o Não Perturbe" (2.3).
-- Aviso de privacidade: texto confirmando que os dados não saem do aparelho.
-- Adicionar aba no `main_layout.dart` (ou acesso via AppBar).
+### 5. Tela de Configurações ✅ Concluído
+- `ConfiguracoesPage` (`lib/features/configuracoes/views/configuracoes_page.dart`) acessível pelo ícone de engrenagem na AppBar do `MainLayout`.
+- Inclui toggle **"Alertas críticos (furar o Não Perturbe)"**, atalho para som/vibração/adiamento do alarme e card claro de privacidade 100% offline.
 
 ---
 
 ## 💡 Melhorias identificadas (fora do PRD)
 
-- **Navegação de datas na tela Hoje** — o `DosesBloc` já recebe uma data, mas a UI só exibe hoje; adicionar setas/seletor para voltar/avançar dias.
-- **README desatualizado** — menciona Riverpod, mas o projeto usa BLoC; arquitetura descrita difere da real (feature-first com bloc/repositories).
+- **Navegação de datas na tela Hoje** — o `DosesBloc` já recebe uma data, mas a UI só exibe a semana atual; pode ganhar seletor de mês/data livre.
+- **README atualizado ✅** — agora documenta a arquitetura real (feature-first com BLoC, repositories, SQLite v10 e `image_picker`).
 
 ---
 
