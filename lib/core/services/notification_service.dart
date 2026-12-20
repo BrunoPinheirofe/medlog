@@ -74,6 +74,9 @@ class AlarmeAgendamento {
   /// Controle de vibração para este agendamento.
   final bool vibracaoHabilitada;
 
+  /// Quando `true`, usa canal Android com `bypassDnd: true`.
+  final bool alertasCriticos;
+
   /// Som toca por até 60 s e a notificação se cancela sozinha (FR-014).
   final int timeoutSegundos;
 
@@ -90,6 +93,7 @@ class AlarmeAgendamento {
     this.timeoutSegundos = 60,
     this.comAcoes = true,
     this.vibracaoHabilitada = true,
+    this.alertasCriticos = false,
   });
 }
 
@@ -126,9 +130,17 @@ class NotificacoesPluginCanal implements AlarmeCanal {
       sonsAlarmeDisponiveis.contains(som) ? som : somAlarmePadrao;
 
   /// Identificador do canal Android vinculado a cada som ou ao modo silencioso
-  /// (Android 8+ trava som e `playSound` após a criação inicial do canal).
-  static String canalIdPara({required bool comSom, required String som}) =>
-      comSom ? '${canalId}_${_somNormalizado(som)}' : '${canalId}_silencioso';
+  /// (Android 8+ trava som, `playSound` e `bypassDnd` após a criação do canal).
+  static String canalIdPara({
+    required bool comSom,
+    required String som,
+    bool alertasCriticos = false,
+  }) {
+    final base = comSom
+        ? '${canalId}_${_somNormalizado(som)}'
+        : '${canalId}_silencioso';
+    return alertasCriticos ? '${base}_critico' : base;
+  }
 
   @override
   Future<void> inicializar() async {
@@ -146,40 +158,53 @@ class NotificacoesPluginCanal implements AlarmeCanal {
       onDidReceiveBackgroundNotificationResponse: alarmaNotificacaoBackgroundHandler,
     );
 
-    // Canais dedicados por som + silencioso (Android 8+ trava som na criação).
+    // Canais dedicados por som + silencioso (e variantes críticas com bypassDnd).
     final androidPlugin = _plugin
         .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
     if (androidPlugin != null) {
-      for (final som in sonsAlarmeDisponiveis) {
+      for (final critico in [false, true]) {
+        final sufixo = critico ? ' • crítico' : '';
+        for (final som in sonsAlarmeDisponiveis) {
+          await androidPlugin.createNotificationChannel(
+            AndroidNotificationChannel(
+              canalIdPara(comSom: true, som: som, alertasCriticos: critico),
+              '$canalNome ($som$sufixo)',
+              description: canalDescricao,
+              importance: Importance.max,
+              playSound: true,
+              bypassDnd: critico,
+              sound: RawResourceAndroidNotificationSound(som),
+              audioAttributesUsage: AudioAttributesUsage.alarm,
+            ),
+          );
+        }
         await androidPlugin.createNotificationChannel(
           AndroidNotificationChannel(
-            canalIdPara(comSom: true, som: som),
-            '$canalNome ($som)',
+            canalIdPara(
+              comSom: false,
+              som: somAlarmePadrao,
+              alertasCriticos: critico,
+            ),
+            '$canalNome (silencioso$sufixo)',
             description: canalDescricao,
             importance: Importance.max,
-            playSound: true,
-            sound: RawResourceAndroidNotificationSound(som),
+            playSound: false,
+            bypassDnd: critico,
             audioAttributesUsage: AudioAttributesUsage.alarm,
           ),
         );
       }
-      await androidPlugin.createNotificationChannel(
-        AndroidNotificationChannel(
-          canalIdPara(comSom: false, som: somAlarmePadrao),
-          '$canalNome (silencioso)',
-          description: canalDescricao,
-          importance: Importance.max,
-          playSound: false,
-          audioAttributesUsage: AudioAttributesUsage.alarm,
-        ),
-      );
     }
   }
 
   @override
   Future<void> agendar(AlarmeAgendamento a) async {
     final somValido = _somNormalizado(a.som);
-    final canalIdAlvo = canalIdPara(comSom: a.comSom, som: somValido);
+    final canalIdAlvo = canalIdPara(
+      comSom: a.comSom,
+      som: somValido,
+      alertasCriticos: a.alertasCriticos,
+    );
     final androidVibrationPattern =
         a.vibracaoHabilitada ? Int64List.fromList([0, 500, 200, 500]) : null;
     final android = AndroidNotificationDetails(
@@ -307,6 +332,7 @@ class NotificationService {
     required bool comSom,
     required String som,
     required bool vibracaoHabilitada,
+    bool alertasCriticos = false,
   }) async {
     for (final disparo in disparos) {
       await cancelarCadeia(dataIso: disparo.dataIso, horario: disparo.horario);
@@ -324,6 +350,7 @@ class NotificationService {
         comSom: comSom,
         som: som,
         vibracaoHabilitada: vibracaoHabilitada,
+        alertasCriticos: alertasCriticos,
       );
     }
   }
@@ -336,6 +363,7 @@ class NotificationService {
     required bool comSom,
     required String som,
     required bool vibracaoHabilitada,
+    bool alertasCriticos = false,
   }) async {
     await cancelarCadeia(dataIso: disparo.dataIso, horario: disparo.horario);
     await _agendarCadeia(
@@ -345,6 +373,7 @@ class NotificationService {
       comSom: comSom,
       som: som,
       vibracaoHabilitada: vibracaoHabilitada,
+      alertasCriticos: alertasCriticos,
     );
   }
 
@@ -372,6 +401,7 @@ class NotificationService {
     required bool comSom,
     required String som,
     required bool vibracaoHabilitada,
+    bool alertasCriticos = false,
   }) async {
     final payload = AlarmePayload.fromDisparo(disparo).toJson();
     final rodadas = [
@@ -391,6 +421,7 @@ class NotificationService {
         comSom: comSom,
         som: som,
         vibracaoHabilitada: vibracaoHabilitada,
+        alertasCriticos: alertasCriticos,
       ));
     }
   }

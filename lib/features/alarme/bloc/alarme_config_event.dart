@@ -41,3 +41,8 @@ class AlterarMinutosAdiamento extends AlarmeConfigEvent {
 class AlternarVibracao extends AlarmeConfigEvent {
   const AlternarVibracao();
 }
+
+/// Alterna a opção de alertas críticos (furar modo "Não Perturbe").
+class AlternarAlertasCriticos extends AlarmeConfigEvent {
+  const AlternarAlertasCriticos();
+}

@@ -38,10 +38,7 @@ class AlarmeConfigBloc extends Bloc<AlarmeConfigEvent, AlarmeConfigState> {
     });
 
     on<AlterarSom>((event, emit) async {
-      await _salvar(
-        AlarmeConfig(som: event.som, habilitado: state.config.habilitado),
-        emit,
-      );
+      await _salvar(state.config.copyWith(som: event.som), emit);
     });
 
     on<AlterarMinutosAdiamento>((event, emit) async {
@@ -54,6 +51,13 @@ class AlarmeConfigBloc extends Bloc<AlarmeConfigEvent, AlarmeConfigState> {
     on<AlternarVibracao>((event, emit) async {
       await _salvar(
         state.config.copyWith(vibracaoHabilitada: !state.config.vibracaoHabilitada),
+        emit,
+      );
+    });
+
+    on<AlternarAlertasCriticos>((event, emit) async {
+      await _salvar(
+        state.config.copyWith(alertasCriticos: !state.config.alertasCriticos),
         emit,
       );
     });

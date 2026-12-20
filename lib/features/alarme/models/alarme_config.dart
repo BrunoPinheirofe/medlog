@@ -19,17 +19,21 @@ class AlarmeConfig extends Equatable {
   /// Controle de vibração do alarme.
   final bool vibracaoHabilitada;
 
+  /// Permite tentar furar o modo "Não Perturbe" / silencioso (alertas críticos).
+  final bool alertasCriticos;
+
   const AlarmeConfig({
     this.som = somAlarmePadrao,
     this.habilitado = true,
     this.minutosAdiamento = 15,
     this.vibracaoHabilitada = true,
+    this.alertasCriticos = false,
   });
 
   /// Normaliza sons desconhecidos (banco antigo/corrompido) para o padrão.
   AlarmeConfig get normalizada => sonsAlarmeDisponiveis.contains(som)
       ? this
-      : const AlarmeConfig(habilitado: true);
+      : copyWith(som: somAlarmePadrao);
 
   /// Cópia com campos alterados.
   AlarmeConfig copyWith({
@@ -37,12 +41,14 @@ class AlarmeConfig extends Equatable {
     bool? habilitado,
     int? minutosAdiamento,
     bool? vibracaoHabilitada,
+    bool? alertasCriticos,
   }) {
     return AlarmeConfig(
       som: som ?? this.som,
       habilitado: habilitado ?? this.habilitado,
       minutosAdiamento: minutosAdiamento ?? this.minutosAdiamento,
       vibracaoHabilitada: vibracaoHabilitada ?? this.vibracaoHabilitada,
+      alertasCriticos: alertasCriticos ?? this.alertasCriticos,
     );
   }
 
@@ -51,6 +57,7 @@ class AlarmeConfig extends Equatable {
         'habilitado': habilitado ? 1 : 0,
         'minutos_adiamento': minutosAdiamento,
         'vibracao_habilitada': vibracaoHabilitada ? 1 : 0,
+        'alertas_criticos': alertasCriticos ? 1 : 0,
       };
 
   factory AlarmeConfig.fromMap(Map<String, dynamic> map) => AlarmeConfig(
@@ -58,8 +65,15 @@ class AlarmeConfig extends Equatable {
         habilitado: ((map['habilitado'] as int?) ?? 1) == 1,
         minutosAdiamento: (map['minutos_adiamento'] as int?) ?? 15,
         vibracaoHabilitada: ((map['vibracao_habilitada'] as int?) ?? 1) == 1,
+        alertasCriticos: ((map['alertas_criticos'] as int?) ?? 0) == 1,
       );
 
   @override
-  List<Object?> get props => [som, habilitado, minutosAdiamento, vibracaoHabilitada];
+  List<Object?> get props => [
+        som,
+        habilitado,
+        minutosAdiamento,
+        vibracaoHabilitada,
+        alertasCriticos,
+      ];
 }

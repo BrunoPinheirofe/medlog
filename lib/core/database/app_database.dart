@@ -7,7 +7,7 @@ class AppDatabase {
   AppDatabase._();
 
   static const String databaseName = 'medlog.db';
-  static const int databaseVersion = 8;
+  static const int databaseVersion = 9;
 
   static Future<Database>? _instance;
 
@@ -78,6 +78,8 @@ class AppDatabase {
     await _migrateV4ParaV5(db);
     await _migrateV5ParaV6(db);
     await _migrateV6ParaV7(db);
+    await _migrateV7ParaV8(db);
+    await _migrateV8ParaV9(db);
   }
 
   static Future<void> _createRegistrosDoseTable(Database db) async {
@@ -132,6 +134,21 @@ class AppDatabase {
     }
     if (oldVersion < 8 && newVersion >= 8) {
       await _migrateV7ParaV8(db);
+    }
+    if (oldVersion < 9 && newVersion >= 9) {
+      await _migrateV8ParaV9(db);
+    }
+  }
+
+  /// v8→v9: adiciona preferência de alertas críticos (furar Não Perturbe).
+  static Future<void> _migrateV8ParaV9(Database db) async {
+    final columns = await db.rawQuery('PRAGMA table_info(alarme_config);');
+    if (columns.isEmpty) return;
+    final names = columns.map((c) => c['name'] as String).toSet();
+    if (!names.contains('alertas_criticos')) {
+      await db.execute(
+        'ALTER TABLE alarme_config ADD COLUMN alertas_criticos INTEGER NOT NULL DEFAULT 0;',
+      );
     }
   }
 

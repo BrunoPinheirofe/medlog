@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../services/alarme_inapp_service.dart';
-import '../../features/alarme/views/alarme_config_page.dart';
+import '../../features/configuracoes/views/configuracoes_page.dart';
 import '../../features/medicamentos/medicamentos_page.dart';
 import '../../features/doses/doses_page.dart';
 import '../../features/checkin/checkin_page.dart';
@@ -62,11 +62,11 @@ class _MainLayoutState extends State<MainLayout> {
           IconButton(
             key: const Key('btn_config_alarme'),
             icon: const Icon(Icons.settings_outlined),
-            tooltip: 'Alarme de medicamentos',
+            tooltip: 'Configurações',
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) => const AlarmeConfigPage(),
+                builder: (_) => const ConfiguracoesPage(),
               ),
             ),
           ),

@@ -429,5 +429,40 @@ void main() {
 
     await db.close();
   });
+
+  test('migra da versão 8 para a versão 9 adicionando alertas_criticos em alarme_config', () async {
+    final db = await databaseFactory.openDatabase(
+      inMemoryDatabasePath,
+      options: OpenDatabaseOptions(
+        version: 8,
+        onConfigure: AppDatabase.configureForeignKeys,
+        onCreate: (db, _) async {
+          await db.execute('''
+            CREATE TABLE alarme_config (
+              id INTEGER PRIMARY KEY CHECK (id = 1),
+              som TEXT NOT NULL DEFAULT 'padrao',
+              habilitado INTEGER NOT NULL DEFAULT 1,
+              minutos_adiamento INTEGER NOT NULL DEFAULT 15,
+              vibracao_habilitada INTEGER NOT NULL DEFAULT 1
+            );
+          ''');
+          await db.execute(
+            "INSERT INTO alarme_config (id, som, habilitado, minutos_adiamento, vibracao_habilitada) VALUES (1, 'suave', 1, 10, 0);",
+          );
+        },
+      ),
+    );
+
+    await AppDatabase.migrate(db, 8, 9);
+
+    final rows = await db.query('alarme_config');
+    expect(rows, hasLength(1));
+    expect(rows.first['som'], 'suave');
+    expect(rows.first['minutos_adiamento'], 10);
+    expect(rows.first['vibracao_habilitada'], 0);
+    expect(rows.first['alertas_criticos'], 0);
+
+    await db.close();
+  });
 }
 

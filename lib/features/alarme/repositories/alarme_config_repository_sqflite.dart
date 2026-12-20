@@ -21,6 +21,7 @@ class AlarmeConfigRepositorySqflite implements AlarmeConfigRepository {
       habilitado: ((row?['habilitado'] as int?) ?? 1) == 1,
       minutosAdiamento: (row?['minutos_adiamento'] as int?) ?? 15,
       vibracaoHabilitada: ((row?['vibracao_habilitada'] as int?) ?? 1) == 1,
+      alertasCriticos: ((row?['alertas_criticos'] as int?) ?? 0) == 1,
     ).normalizada;
   }
 
@@ -35,6 +36,7 @@ class AlarmeConfigRepositorySqflite implements AlarmeConfigRepository {
         'habilitado': config.habilitado ? 1 : 0,
         'minutos_adiamento': config.minutosAdiamento,
         'vibracao_habilitada': config.vibracaoHabilitada ? 1 : 0,
+        'alertas_criticos': config.alertasCriticos ? 1 : 0,
       },
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
