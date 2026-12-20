@@ -341,5 +341,21 @@ void main() {
       expect(salvo.instrucoes, 'Tomar pela manhã');
       await editBloc.close();
     });
+
+    test('UpdateEstimulante(true) é persistido pelo SaveMedicamento', () async {
+      final repository = FakeMedicamentoRepository();
+      final estimulanteBloc = CadastroMedicamentoBloc(repository: repository);
+
+      estimulanteBloc.add(const UpdateNomeForma('Venvanse', FormaMedicamento.capsula));
+      estimulanteBloc.add(const UpdateHorarios([TimeOfDay(hour: 8, minute: 0)]));
+      estimulanteBloc.add(const UpdateEstimulante(true));
+      estimulanteBloc.add(SaveMedicamento());
+
+      await estimulanteBloc.stream.firstWhere((state) => state.isSuccess);
+
+      final salvo = (await repository.getAll()).single;
+      expect(salvo.estimulante, isTrue);
+      await estimulanteBloc.close();
+    });
   });
 }

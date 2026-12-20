@@ -136,4 +136,50 @@ void main() {
 
     await bloc.close();
   });
+
+  test('AlternarAlertasCriticos repassa flag para AlarmeScheduler e usa canal Android crítico', () async {
+    final canal = FakeCanal();
+    final repo = FakeConfigRepoMem(const AlarmeConfig());
+    final medRepo = FakeMedRepo([
+      const Medicamento(
+        id: 'm1',
+        nome: 'Dipirona',
+        forma: FormaMedicamento.comprimido,
+        frequencia: Frequencia.personalizado,
+        horarios: [TimeOfDay(hour: 23, minute: 59)],
+      ),
+    ]);
+    final scheduler = AlarmeScheduler(
+      service: NotificationService(canal: canal),
+      medicamentoRepository: medRepo,
+      doseRepository: FakeDoseRepo(),
+      alarmeConfigRepository: repo,
+    );
+    final bloc = AlarmeConfigBloc(repositorio: repo, scheduler: scheduler);
+
+    bloc.add(const AlternarAlertasCriticos());
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+
+    expect(bloc.state.config.alertasCriticos, isTrue);
+    expect(canal.agendados, isNotEmpty);
+    expect(canal.agendados.last.alertasCriticos, isTrue);
+    expect(
+      NotificacoesPluginCanal.canalIdPara(
+        comSom: true,
+        som: 'padrao',
+        alertasCriticos: true,
+      ),
+      'alarme_doses_padrao_critico',
+    );
+    expect(
+      NotificacoesPluginCanal.canalIdPara(
+        comSom: false,
+        som: 'padrao',
+        alertasCriticos: true,
+      ),
+      'alarme_doses_silencioso_critico',
+    );
+
+    await bloc.close();
+  });
 }

@@ -53,4 +53,33 @@ void main() {
     expect(fotoService.removidos, isNot(contains('/docs/caixa_nova.jpg')));
     await bloc.close();
   });
+
+  test('não remove nenhuma foto se SaveMedicamento falhar', () async {
+    final repo = FakeMedicamentoRepository()..erroAoSalvar = Exception('erro disco');
+    final fotoService = _FakeFotoService();
+    const inicial = Medicamento(
+      id: 'med-foto-erro',
+      nome: 'Sertralina',
+      forma: FormaMedicamento.comprimido,
+      frequencia: Frequencia.umaVez,
+      horarios: [TimeOfDay(hour: 8, minute: 0)],
+      fotoUrl: '/docs/caixa_antiga.jpg',
+      fotoComprimidoUrl: '/docs/comp_antigo.jpg',
+    );
+    repo.store[inicial.id] = inicial;
+
+    final bloc = CadastroMedicamentoBloc(
+      repository: repo,
+      fotoService: fotoService,
+      medicamentoInicial: inicial,
+    );
+
+    bloc.add(const UpdateFoto('/docs/caixa_nova.jpg'));
+    bloc.add(const UpdateFotoComprimido(null));
+    bloc.add(SaveMedicamento());
+    await bloc.stream.firstWhere((s) => s.errorMessage != null);
+
+    expect(fotoService.removidos, isEmpty);
+    await bloc.close();
+  });
 }

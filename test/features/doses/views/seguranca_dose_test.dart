@@ -169,4 +169,182 @@ void main() {
     await tester.pumpAndSettle();
     expect(medRepo.store[med.id]!.estoqueAtual, 19);
   });
+
+  testWidgets('Estimulante antes das 17:00 marca sem exibir diálogo; exatamente às 17:00 exibe diálogo', (tester) async {
+    const med = Medicamento(
+      id: 'med-est-corte',
+      nome: 'Metilfenidato',
+      forma: FormaMedicamento.comprimido,
+      doseValor: 10,
+      doseUnidade: 'mg',
+      frequencia: Frequencia.umaVez,
+      horarios: [TimeOfDay(hour: 8, minute: 0)],
+      estoqueAtual: 10,
+      estoqueMinimo: 2,
+      estimulante: true,
+    );
+    final medRepo = FakeMedicamentoRepository()..store[med.id] = med;
+    final doseRepo = FakeDoseRepository(medRepo);
+    var agora = const TimeOfDay(hour: 16, minute: 59);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: DosesPage(
+            medicamentoRepository: medRepo,
+            doseRepository: doseRepo,
+            dataInicial: DateTime(2026, 10, 16),
+            relogioAgora: () => agora,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // 16:59 -> marca direto sem diálogo (estoque 10 -> 9).
+    await tester.tap(find.text('Metilfenidato'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('dialog_estimulante')), findsNothing);
+    expect(medRepo.store[med.id]!.estoqueAtual, 9);
+
+    // Desfaz dose tomada -> estorna estoque (9 -> 10).
+    await tester.tap(find.text('Metilfenidato'));
+    await tester.pumpAndSettle();
+    expect(medRepo.store[med.id]!.estoqueAtual, 10);
+
+    // Exatamente 17:00 -> exibe diálogo.
+    agora = const TimeOfDay(hour: 17, minute: 0);
+    await tester.tap(find.text('Metilfenidato'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('dialog_estimulante')), findsOneWidget);
+    expect(medRepo.store[med.id]!.estoqueAtual, 10);
+  });
+
+  testWidgets('Registrar dose extra: mesmo turno alerta dose dupla, outro turno não alerta, e remover estorna estoque', (tester) async {
+    const med = Medicamento(
+      id: 'med-extra',
+      nome: 'Bupropiona',
+      forma: FormaMedicamento.comprimido,
+      doseValor: 150,
+      doseUnidade: 'mg',
+      frequencia: Frequencia.umaVez,
+      horarios: [TimeOfDay(hour: 8, minute: 0)],
+      estoqueAtual: 10,
+      estoqueMinimo: 2,
+    );
+    final medRepo = FakeMedicamentoRepository()..store[med.id] = med;
+    final doseRepo = FakeDoseRepository(medRepo);
+    var agora = const TimeOfDay(hour: 10, minute: 0);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: DosesPage(
+            medicamentoRepository: medRepo,
+            doseRepository: doseRepo,
+            dataInicial: DateTime(2026, 10, 16),
+            relogioAgora: () => agora,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Toma dose das 08:00 (turno manhã, estoque 10 -> 9).
+    await tester.tap(find.text('Bupropiona'));
+    await tester.pumpAndSettle();
+    expect(medRepo.store[med.id]!.estoqueAtual, 9);
+
+    // Tenta registrar dose extra às 10:00 (mesmo turno) -> exibe alerta de dose dupla.
+    await tester.tap(find.text('Registrar dose extra'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bupropiona').last);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('dialog_dose_dupla')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('btn_cancelar_dose_dupla')));
+    await tester.pumpAndSettle();
+    expect(medRepo.store[med.id]!.estoqueAtual, 9);
+
+    // Registra dose extra às 15:00 (outro turno) -> registra direto (estoque 9 -> 8).
+    agora = const TimeOfDay(hour: 15, minute: 0);
+    await tester.tap(find.text('Registrar dose extra'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bupropiona').last);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('dialog_dose_dupla')), findsNothing);
+    expect(medRepo.store[med.id]!.estoqueAtual, 8);
+    expect(find.text('Dose extra registrada às 15:00'), findsOneWidget);
+
+    // Remove dose extra -> estorna estoque (8 -> 9).
+    await tester.tap(find.byTooltip('Remover dose extra'));
+    await tester.pumpAndSettle();
+    expect(medRepo.store[med.id]!.estoqueAtual, 9);
+    expect(find.text('Dose extra registrada às 15:00'), findsNothing);
+  });
+
+  testWidgets('Combina dose dupla + estimulante após 17:00 exigindo ambas as confirmações', (tester) async {
+    const med = Medicamento(
+      id: 'med-combo',
+      nome: 'Ritalina',
+      forma: FormaMedicamento.comprimido,
+      doseValor: 10,
+      doseUnidade: 'mg',
+      frequencia: Frequencia.umaVez,
+      horarios: [TimeOfDay(hour: 8, minute: 0)],
+      estoqueAtual: 10,
+      estoqueMinimo: 2,
+      estimulante: true,
+    );
+    final medRepo = FakeMedicamentoRepository()..store[med.id] = med;
+    final doseRepo = FakeDoseRepository(medRepo);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: DosesPage(
+            medicamentoRepository: medRepo,
+            doseRepository: doseRepo,
+            dataInicial: DateTime(2026, 10, 16),
+            relogioAgora: () => const TimeOfDay(hour: 19, minute: 0),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Primeira tomada às 19:00 -> pede confirmação de estimulante (estoque 10 -> 9).
+    await tester.tap(find.text('Ritalina'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('dialog_estimulante')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('btn_confirmar_estimulante')));
+    await tester.pumpAndSettle();
+    expect(medRepo.store[med.id]!.estoqueAtual, 9);
+
+    // "Tomar novamente" às 19:00 -> pede dose dupla e depois estimulante.
+    await tester.tap(find.byTooltip('Opções da dose'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tomar novamente'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('dialog_dose_dupla')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('btn_confirmar_dose_dupla')));
+    await tester.pumpAndSettle();
+
+    // Se cancelar o aviso de estimulante, não grava dose extra nem baixa estoque.
+    expect(find.byKey(const Key('dialog_estimulante')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('btn_cancelar_estimulante')));
+    await tester.pumpAndSettle();
+    expect(medRepo.store[med.id]!.estoqueAtual, 9);
+
+    // Confirmando ambos: grava dose extra e baixa estoque (9 -> 8).
+    await tester.tap(find.byTooltip('Opções da dose'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tomar novamente'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('btn_confirmar_dose_dupla')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('btn_confirmar_estimulante')));
+    await tester.pumpAndSettle();
+    expect(medRepo.store[med.id]!.estoqueAtual, 8);
+    expect(find.text('Dose extra registrada às 19:00'), findsOneWidget);
+  });
 }

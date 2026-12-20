@@ -37,4 +37,26 @@ void main() {
     expect(repo.config.alertasCriticos, isTrue);
     expect(find.textContaining('Não Perturbe'), findsWidgets);
   });
+
+  testWidgets('Inicia com switch ligado quando alertasCriticos já é true e permite desativar', (tester) async {
+    final repo = _FakeAlarmeConfigRepository()
+      ..config = const AlarmeConfig(alertasCriticos: true);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ConfiguracoesPage(repositorio: repo),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final switchWidget = tester.widget<SwitchListTile>(
+      find.byKey(const Key('switch_alertas_criticos')),
+    );
+    expect(switchWidget.value, isTrue);
+
+    await tester.tap(find.byKey(const Key('switch_alertas_criticos')));
+    await tester.pumpAndSettle();
+
+    expect(repo.config.alertasCriticos, isFalse);
+  });
 }

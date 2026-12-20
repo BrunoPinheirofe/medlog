@@ -427,6 +427,13 @@ void main() {
     expect(rows.first['nome'], 'Venvanse');
     expect(rows.first['estimulante'], 0);
 
+    // Idempotência: preserva valor atualizado e não falha ao reexecutar.
+    await db.update('medicamentos', {'estimulante': 1}, where: 'id = ?', whereArgs: ['med-v7']);
+    await AppDatabase.migrate(db, 7, 8);
+    final rowsApos = await db.query('medicamentos', where: 'id = ?', whereArgs: ['med-v7']);
+    expect(rowsApos, hasLength(1));
+    expect(rowsApos.first['estimulante'], 1);
+
     await db.close();
   });
 
@@ -461,6 +468,13 @@ void main() {
     expect(rows.first['minutos_adiamento'], 10);
     expect(rows.first['vibracao_habilitada'], 0);
     expect(rows.first['alertas_criticos'], 0);
+
+    // Idempotência: preserva valor atualizado e não falha ao reexecutar.
+    await db.update('alarme_config', {'alertas_criticos': 1}, where: 'id = 1');
+    await AppDatabase.migrate(db, 8, 9);
+    final rowsApos = await db.query('alarme_config');
+    expect(rowsApos, hasLength(1));
+    expect(rowsApos.first['alertas_criticos'], 1);
 
     await db.close();
   });
@@ -518,6 +532,18 @@ void main() {
     expect(rows.first['foto_url'], '/tmp/caixa.jpg');
     expect(rows.first.containsKey('foto_comprimido_url'), isTrue);
     expect(rows.first['foto_comprimido_url'], isNull);
+
+    // Idempotência: preserva valor atualizado e não falha ao reexecutar.
+    await db.update(
+      'medicamentos',
+      {'foto_comprimido_url': '/tmp/comp.jpg'},
+      where: 'id = ?',
+      whereArgs: ['med-v9'],
+    );
+    await AppDatabase.migrate(db, 9, 10);
+    final rowsApos = await db.query('medicamentos', where: 'id = ?', whereArgs: ['med-v9']);
+    expect(rowsApos, hasLength(1));
+    expect(rowsApos.first['foto_comprimido_url'], '/tmp/comp.jpg');
 
     await db.close();
   });
