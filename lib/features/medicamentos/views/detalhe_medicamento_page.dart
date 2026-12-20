@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../domain/estoque_dose_calculator.dart';
 import '../domain/schedule_calculator.dart';
 import '../models/medicamento.dart';
@@ -30,6 +31,7 @@ Future<bool> confirmarExclusaoMedicamento(
         FilledButton(
           style: FilledButton.styleFrom(
             backgroundColor: Theme.of(dialogContext).colorScheme.error,
+            foregroundColor: Theme.of(dialogContext).colorScheme.onError,
           ),
           onPressed: () => Navigator.pop(dialogContext, true),
           child: const Text('Remover'),
@@ -40,9 +42,7 @@ Future<bool> confirmarExclusaoMedicamento(
   return confirmado ?? false;
 }
 
-/// Página de exibição detalhada de um [Medicamento], com opções de editar e excluir.
-/// Quando o usuário confirma a exclusão nesta tela, faz pop retornando o [Medicamento]
-/// a ser removido pela tela de listagem.
+/// Página de exibição detalhada de um [Medicamento], com opções de editar e remover.
 class DetalheMedicamentoPage extends StatefulWidget {
   const DetalheMedicamentoPage({
     super.key,
@@ -144,31 +144,37 @@ class _DetalheMedicamentoPageState extends State<DetalheMedicamentoPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = context.medLogColors;
     final cor = _medicamento.corHex != null
         ? Color(_medicamento.corHex!)
         : theme.colorScheme.primary;
     final estoqueBaixo = _medicamento.estoqueAtual <= _medicamento.estoqueMinimo;
+    final unidadeEstoque = unidadeFormaEstoque(
+      _medicamento.forma,
+      singular: _medicamento.estoqueAtual == 1,
+      doseUnidade: _medicamento.doseUnidade,
+    );
+    final unidadeMinimo = unidadeFormaEstoque(
+      _medicamento.forma,
+      singular: _medicamento.estoqueMinimo == 1,
+      doseUnidade: _medicamento.doseUnidade,
+    );
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Detalhes do Medicamento'),
+        title: const Text('Detalhes do medicamento'),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.edit_outlined),
-            tooltip: 'Editar medicamento',
+          TextButton.icon(
+            key: const Key('btn_editar_medicamento'),
+            icon: const Icon(Icons.edit_outlined, size: 18),
+            label: const Text('Editar'),
             onPressed: _editarMedicamento,
-          ),
-          IconButton(
-            icon: Icon(Icons.delete_outline, color: theme.colorScheme.error),
-            tooltip: 'Remover medicamento',
-            onPressed: _excluirMedicamento,
           ),
         ],
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          // Cabeçalho principal
           Card(
             elevation: 0,
             color: cor.withValues(alpha: 0.1),
@@ -208,14 +214,45 @@ class _DetalheMedicamentoPageState extends State<DetalheMedicamentoPage> {
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
                         ),
+                        if (_medicamento.estimulante) ...[
+                          const SizedBox(height: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: colors.atencaoFundo,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: colors.atencaoBorda),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.bolt, size: 14, color: colors.atencaoTexto),
+                                const SizedBox(width: 4),
+                                Text(
+                                  'Estimulante',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: colors.atencaoTexto,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
-                  IconButton(
+                  TextButton(
                     key: const Key('btn_editar_rapido_dose'),
-                    icon: const Icon(Icons.edit_outlined),
-                    tooltip: 'Editar dose',
                     onPressed: _editarRapidoDose,
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(48, 48),
+                    ),
+                    child: const Text('Editar'),
                   ),
                 ],
               ),
@@ -261,7 +298,7 @@ class _DetalheMedicamentoPageState extends State<DetalheMedicamentoPage> {
           // Seção: Posologia e Duração
           _SecaoInfoCard(
             icone: Icons.repeat,
-            titulo: 'Frequência e Duração',
+            titulo: 'Frequência e duração',
             children: [
               _LinhaDetalhe(
                 rotulo: 'Frequência',
@@ -293,10 +330,9 @@ class _DetalheMedicamentoPageState extends State<DetalheMedicamentoPage> {
           ),
           const SizedBox(height: 12),
 
-          // Seção: Horários
           _SecaoInfoCard(
             icone: Icons.access_time,
-            titulo: 'Horários das Doses',
+            titulo: 'Horários das doses',
             editButtonKey: const Key('btn_editar_rapido_horarios'),
             editTooltip: 'Editar horários',
             onEdit: _editarRapidoHorarios,
@@ -333,40 +369,39 @@ class _DetalheMedicamentoPageState extends State<DetalheMedicamentoPage> {
           ),
           const SizedBox(height: 12),
 
-          // Seção: Estoque
           _SecaoInfoCard(
             icone: Icons.inventory_2_outlined,
-            titulo: 'Controle de Estoque',
+            titulo: 'Controle de estoque',
             editButtonKey: const Key('btn_editar_rapido_estoque'),
             editTooltip: 'Editar estoque',
             onEdit: _editarRapidoEstoque,
             children: [
               _LinhaDetalhe(
                 rotulo: 'Estoque atual',
-                valor: '${formatarEstoque(_medicamento.estoqueAtual)} un.',
+                valor: '${formatarEstoque(_medicamento.estoqueAtual)} $unidadeEstoque',
               ),
               _LinhaDetalhe(
                 rotulo: 'Alerta mínimo',
-                valor: '${_medicamento.estoqueMinimo} un.',
+                valor: '${_medicamento.estoqueMinimo} $unidadeMinimo',
               ),
               if (estoqueBaixo) ...[
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
                 Container(
-                  padding: const EdgeInsets.all(10),
+                  padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Colors.amber.shade100,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.amber.shade400),
+                    color: colors.atencaoFundo,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: colors.atencaoBorda),
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.warning_amber_rounded, color: Colors.amber.shade900),
+                      Icon(Icons.warning_amber_rounded, color: colors.atencaoTexto),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Estoque baixo! Considere repor este medicamento.',
+                          formatarMensagemEstoqueBaixo(_medicamento),
                           style: TextStyle(
-                            color: Colors.amber.shade900,
+                            color: colors.atencaoTexto,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -379,10 +414,9 @@ class _DetalheMedicamentoPageState extends State<DetalheMedicamentoPage> {
           ),
           const SizedBox(height: 12),
 
-          // Seção: Instruções adicionais
           _SecaoInfoCard(
             icone: Icons.notes_outlined,
-            titulo: 'Instruções e Informações Adicionais',
+            titulo: 'Instruções de uso',
             editButtonKey: const Key('btn_editar_rapido_instrucoes'),
             editTooltip: 'Editar instruções',
             onEdit: _editarRapidoInstrucoes,
@@ -401,6 +435,23 @@ class _DetalheMedicamentoPageState extends State<DetalheMedicamentoPage> {
               ),
             ],
           ),
+          const SizedBox(height: 24),
+
+          SizedBox(
+            width: double.infinity,
+            height: 48,
+            child: OutlinedButton.icon(
+              key: const Key('btn_remover_medicamento'),
+              onPressed: _excluirMedicamento,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: colors.perigoTexto,
+                side: BorderSide(color: colors.perigoBorda),
+              ),
+              icon: const Icon(Icons.delete_outline),
+              label: const Text('Remover medicamento'),
+            ),
+          ),
+          const SizedBox(height: 16),
         ],
       ),
     );
@@ -447,16 +498,17 @@ class _SecaoInfoCard extends StatelessWidget {
                   ),
                 ),
                 if (onEdit != null)
-                  IconButton(
+                  TextButton(
                     key: editButtonKey,
-                    icon: const Icon(Icons.edit_outlined, size: 20),
-                    tooltip: editTooltip ?? 'Editar',
-                    visualDensity: VisualDensity.compact,
                     onPressed: onEdit,
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(48, 48),
+                    ),
+                    child: const Text('Editar'),
                   ),
               ],
             ),
-            const Divider(height: 20),
+            const Divider(height: 16),
             ...children,
           ],
         ),

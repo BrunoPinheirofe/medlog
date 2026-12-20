@@ -5,9 +5,14 @@ import '../../bloc/cadastro_medicamento_bloc.dart';
 import '../../domain/schedule_calculator.dart';
 import '../../models/medicamento.dart';
 
-class EtapaFrequencia extends StatelessWidget {
+class EtapaFrequencia extends StatefulWidget {
   const EtapaFrequencia({super.key});
 
+  @override
+  State<EtapaFrequencia> createState() => _EtapaFrequenciaState();
+}
+
+class _EtapaFrequenciaState extends State<EtapaFrequencia> {
   static const List<Frequencia> _frequenciasExibidas = [
     Frequencia.umaVez,
     Frequencia.duasVezes,
@@ -19,9 +24,48 @@ class EtapaFrequencia extends StatelessWidget {
 
   static const List<int> _intervalosSugeridos = [4, 6, 8, 12];
 
+  late final TextEditingController _intervaloController;
+  late final TextEditingController _duracaoController;
+
+  @override
+  void initState() {
+    super.initState();
+    final state = context.read<CadastroMedicamentoBloc>().state;
+    _intervaloController = TextEditingController(
+      text: state.intervaloHoras?.toString() ?? '8',
+    );
+    _duracaoController = TextEditingController(
+      text: state.duracaoDias?.toString() ?? '7',
+    );
+  }
+
+  @override
+  void dispose() {
+    _intervaloController.dispose();
+    _duracaoController.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<CadastroMedicamentoBloc, CadastroMedicamentoState>(
+    return BlocConsumer<CadastroMedicamentoBloc, CadastroMedicamentoState>(
+      listenWhen: (previous, current) =>
+          previous.intervaloHoras != current.intervaloHoras ||
+          previous.duracaoDias != current.duracaoDias,
+      listener: (context, state) {
+        final intervaloTexto = state.intervaloHoras?.toString() ?? '';
+        if (intervaloTexto.isNotEmpty && _intervaloController.text != intervaloTexto) {
+          _intervaloController.text = intervaloTexto;
+          _intervaloController.selection =
+              TextSelection.collapsed(offset: _intervaloController.text.length);
+        }
+        final duracaoTexto = state.duracaoDias?.toString() ?? '';
+        if (duracaoTexto.isNotEmpty && _duracaoController.text != duracaoTexto) {
+          _duracaoController.text = duracaoTexto;
+          _duracaoController.selection =
+              TextSelection.collapsed(offset: _duracaoController.text.length);
+        }
+      },
       builder: (context, state) {
         final theme = Theme.of(context);
         final isIntervaloInvalido = state.tentouAvancar && !state.isFrequenciaValida;
@@ -29,7 +73,7 @@ class EtapaFrequencia extends StatelessWidget {
         return ListView(
           children: [
             Text(
-              'Frequência e Duração',
+              'Frequência e duração',
               style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 6),
@@ -41,7 +85,6 @@ class EtapaFrequencia extends StatelessWidget {
             ),
             const SizedBox(height: 20),
 
-            // Opções de Frequência
             ..._frequenciasExibidas.map((freq) {
               final isSelected = state.frequencia == freq;
               return Padding(
@@ -62,8 +105,8 @@ class EtapaFrequencia extends StatelessWidget {
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       color: isSelected
-                          ? theme.colorScheme.primaryContainer.withValues(alpha: 0.3)
-                          : theme.colorScheme.surface,
+                          ? theme.colorScheme.primaryContainer.withValues(alpha: 0.35)
+                          : theme.colorScheme.surfaceContainerLow,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
                         color: isSelected
@@ -98,6 +141,7 @@ class EtapaFrequencia extends StatelessWidget {
                               Text(
                                 freq.subtitulo,
                                 style: theme.textTheme.bodySmall?.copyWith(
+                                  fontSize: 12,
                                   color: theme.colorScheme.onSurfaceVariant,
                                 ),
                               ),
@@ -111,7 +155,6 @@ class EtapaFrequencia extends StatelessWidget {
               );
             }),
 
-            // Campo de Intervalo se selecionado intervaloHoras
             if (state.frequencia == Frequencia.intervaloHoras) ...[
               const SizedBox(height: 8),
               Card(
@@ -132,10 +175,19 @@ class EtapaFrequencia extends StatelessWidget {
                         children: _intervalosSugeridos.map((intervalo) {
                           final isAtivo = state.intervaloHoras == intervalo;
                           return ChoiceChip(
-                            label: Text('A cada ${intervalo}h'),
+                            label: Text(
+                              'A cada ${intervalo}h',
+                              style: TextStyle(
+                                color: isAtivo
+                                    ? theme.colorScheme.onPrimary
+                                    : theme.colorScheme.onSurface,
+                              ),
+                            ),
+                            selectedColor: theme.colorScheme.primary,
                             selected: isAtivo,
                             onSelected: (selected) {
                               if (selected) {
+                                _intervaloController.text = intervalo.toString();
                                 context.read<CadastroMedicamentoBloc>().add(
                                       UpdateFrequencia(
                                         Frequencia.intervaloHoras,
@@ -149,7 +201,7 @@ class EtapaFrequencia extends StatelessWidget {
                       ),
                       const SizedBox(height: 12),
                       TextFormField(
-                        initialValue: state.intervaloHoras?.toString() ?? '8',
+                        controller: _intervaloController,
                         keyboardType: TextInputType.number,
                         decoration: InputDecoration(
                           labelText: 'Ou digite outro intervalo',
@@ -180,6 +232,7 @@ class EtapaFrequencia extends StatelessWidget {
                             Text(
                               'Equivale a ~${ScheduleCalculator.calcularDosesPorDia(Frequencia.intervaloHoras, state.intervaloHoras)} doses por dia',
                               style: theme.textTheme.bodySmall?.copyWith(
+                                fontSize: 12,
                                 color: theme.colorScheme.primary,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -197,9 +250,8 @@ class EtapaFrequencia extends StatelessWidget {
             const Divider(),
             const SizedBox(height: 12),
 
-            // Duração do Tratamento
             Text(
-              'Início e Duração do Tratamento',
+              'Início e duração do tratamento',
               style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
@@ -220,7 +272,7 @@ class EtapaFrequencia extends StatelessWidget {
               segments: const [
                 ButtonSegment<bool>(
                   value: true,
-                  label: Text('Uso Contínuo'),
+                  label: Text('Uso contínuo'),
                   icon: Icon(Icons.all_inclusive),
                 ),
                 ButtonSegment<bool>(
@@ -232,6 +284,9 @@ class EtapaFrequencia extends StatelessWidget {
               selected: {state.usoContinuo},
               onSelectionChanged: (novaSelecao) {
                 final usoContinuo = novaSelecao.first;
+                if (!usoContinuo && (state.duracaoDias == null)) {
+                  _duracaoController.text = '7';
+                }
                 context.read<CadastroMedicamentoBloc>().add(
                       UpdateTratamentoDuracao(
                         usoContinuo: usoContinuo,
@@ -243,53 +298,59 @@ class EtapaFrequencia extends StatelessWidget {
 
             if (!state.usoContinuo) ...[
               const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      initialValue: state.duracaoDias?.toString() ?? '7',
-                      keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                        labelText: 'Quantidade de dias',
-                        suffixText: 'dias',
-                        border: OutlineInputBorder(),
-                        prefixIcon: Icon(Icons.timer_outlined),
-                      ),
-                      onChanged: (value) {
-                        final dias = int.tryParse(value);
-                        context.read<CadastroMedicamentoBloc>().add(
-                              UpdateTratamentoDuracao(
-                                usoContinuo: false,
-                                duracaoDias: dias,
-                              ),
-                            );
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Wrap(
-                    spacing: 6,
-                    children: [7, 10, 14].map((dias) {
-                      return ActionChip(
-                        label: Text('+$dias d'),
-                        onPressed: () {
-                          context.read<CadastroMedicamentoBloc>().add(
-                                UpdateTratamentoDuracao(
-                                  usoContinuo: false,
-                                  duracaoDias: dias,
-                                ),
-                              );
-                        },
+              TextFormField(
+                controller: _duracaoController,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Quantidade de dias',
+                  suffixText: 'dias',
+                  border: OutlineInputBorder(),
+                  prefixIcon: Icon(Icons.timer_outlined),
+                ),
+                onChanged: (value) {
+                  final dias = int.tryParse(value);
+                  context.read<CadastroMedicamentoBloc>().add(
+                        UpdateTratamentoDuracao(
+                          usoContinuo: false,
+                          duracaoDias: dias,
+                        ),
                       );
-                    }).toList(),
-                  ),
-                ],
+                },
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                children: [7, 10, 14].map((dias) {
+                  final ativo = state.duracaoDias == dias;
+                  return ChoiceChip(
+                    label: Text(
+                      '$dias dias',
+                      style: TextStyle(
+                        color: ativo
+                            ? theme.colorScheme.onPrimary
+                            : theme.colorScheme.onSurface,
+                      ),
+                    ),
+                    selectedColor: theme.colorScheme.primary,
+                    selected: ativo,
+                    onSelected: (_) {
+                      _duracaoController.text = dias.toString();
+                      context.read<CadastroMedicamentoBloc>().add(
+                            UpdateTratamentoDuracao(
+                              usoContinuo: false,
+                              duracaoDias: dias,
+                            ),
+                          );
+                    },
+                  );
+                }).toList(),
               ),
               if (state.duracaoDias != null && state.duracaoDias! > 0) ...[
                 const SizedBox(height: 8),
                 Text(
                   'Término previsto: ${_formatarDataPtBr(_calcularDataFim(state.dataInicio, state.duracaoDias!))}',
                   style: theme.textTheme.bodySmall?.copyWith(
+                    fontSize: 12,
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),

@@ -34,14 +34,19 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'MedLog',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
-      darkTheme: AppTheme.darkTheme,
-      themeMode: ThemeMode.system,
-      navigatorKey: alarmeNavKey,
-      home: _AlarmeNavegador(child: MainLayout()),
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: ThemeModeController.mode,
+      builder: (context, themeMode, _) {
+        return MaterialApp(
+          title: 'MedLog',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.lightTheme,
+          darkTheme: AppTheme.darkTheme,
+          themeMode: themeMode,
+          navigatorKey: alarmeNavKey,
+          home: _AlarmeNavegador(child: MainLayout()),
+        );
+      },
     );
   }
 }

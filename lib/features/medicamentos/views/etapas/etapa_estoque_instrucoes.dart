@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/theme/app_theme.dart';
 import '../../bloc/cadastro_medicamento_bloc.dart';
 import '../../domain/estoque_dose_calculator.dart';
 import '../../domain/schedule_calculator.dart';
@@ -41,7 +42,7 @@ class _EtapaEstoqueInstrucoesState extends State<EtapaEstoqueInstrucoes> {
     super.initState();
     final state = context.read<CadastroMedicamentoBloc>().state;
     _estoqueAtualController = TextEditingController(
-      text: state.estoqueAtual > 0 ? formatarEstoque(state.estoqueAtual) : '',
+      text: formatarEstoque(state.estoqueAtual),
     );
     _estoqueMinimoController = TextEditingController(
       text: state.estoqueMinimo.toString(),
@@ -57,13 +58,29 @@ class _EtapaEstoqueInstrucoesState extends State<EtapaEstoqueInstrucoes> {
     super.dispose();
   }
 
-  void _adicionarInstrucaoRapida(String instrucao) {
-    final textoAtual = _instrucoesController.text.trim();
-    if (textoAtual.isEmpty) {
-      _instrucoesController.text = instrucao;
-    } else if (!textoAtual.contains(instrucao)) {
-      _instrucoesController.text = '$textoAtual, $instrucao';
+  List<String> _partesInstrucoes() {
+    return _instrucoesController.text
+        .split(',')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+  }
+
+  bool _instrucaoSelecionada(String instrucao) {
+    final alvo = instrucao.toLowerCase();
+    return _partesInstrucoes().any((p) => p.toLowerCase() == alvo);
+  }
+
+  void _alternarInstrucaoRapida(String instrucao) {
+    final partes = _partesInstrucoes();
+    final alvo = instrucao.toLowerCase();
+    final existe = partes.any((p) => p.toLowerCase() == alvo);
+    if (existe) {
+      partes.removeWhere((p) => p.toLowerCase() == alvo);
+    } else {
+      partes.add(instrucao);
     }
+    _instrucoesController.text = partes.join(', ');
     final state = context.read<CadastroMedicamentoBloc>().state;
     context.read<CadastroMedicamentoBloc>().add(
           UpdateEstoqueInstrucoes(
@@ -215,13 +232,13 @@ class _EtapaEstoqueInstrucoesState extends State<EtapaEstoqueInstrucoes> {
     return BlocBuilder<CadastroMedicamentoBloc, CadastroMedicamentoState>(
       builder: (context, state) {
         final theme = Theme.of(context);
-        final estoqueBaixo =
-            state.estoqueAtual > 0 && state.estoqueAtual <= state.estoqueMinimo;
+        final colors = context.medLogColors;
+        final estoqueBaixo = state.estoqueAtual <= state.estoqueMinimo;
 
         return ListView(
           children: [
             Text(
-              'Estoque, Instruções & Revisão',
+              'Estoque, instruções e revisão',
               style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 6),
@@ -233,9 +250,8 @@ class _EtapaEstoqueInstrucoesState extends State<EtapaEstoqueInstrucoes> {
             ),
             const SizedBox(height: 20),
 
-            // Seção de Estoque
             Text(
-              'Gerenciamento de Estoque',
+              'Controle de estoque',
               style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
@@ -255,7 +271,8 @@ class _EtapaEstoqueInstrucoesState extends State<EtapaEstoqueInstrucoes> {
                       prefixIcon: Icon(Icons.inventory_2_outlined),
                     ),
                     onChanged: (value) {
-                      final atual = double.tryParse(value.replaceAll(',', '.')) ?? 0;
+                      final parsed = double.tryParse(value.replaceAll(',', '.')) ?? 0;
+                      final atual = parsed < 0 ? 0.0 : parsed;
                       context.read<CadastroMedicamentoBloc>().add(
                             UpdateEstoqueInstrucoes(
                               atual,
@@ -280,7 +297,8 @@ class _EtapaEstoqueInstrucoesState extends State<EtapaEstoqueInstrucoes> {
                       prefixIcon: Icon(Icons.notification_important_outlined),
                     ),
                     onChanged: (value) {
-                      final minimo = int.tryParse(value) ?? 5;
+                      final parsed = int.tryParse(value) ?? 5;
+                      final minimo = parsed < 0 ? 0 : parsed;
                       context.read<CadastroMedicamentoBloc>().add(
                             UpdateEstoqueInstrucoes(
                               state.estoqueAtual,
@@ -295,7 +313,6 @@ class _EtapaEstoqueInstrucoesState extends State<EtapaEstoqueInstrucoes> {
             ),
             const SizedBox(height: 8),
 
-            // Botões de adição rápida de estoque
             Wrap(
               spacing: 8,
               children: [10, 20, 30].map((qtd) {
@@ -320,21 +337,21 @@ class _EtapaEstoqueInstrucoesState extends State<EtapaEstoqueInstrucoes> {
             if (estoqueBaixo) ...[
               const SizedBox(height: 12),
               Container(
-                padding: const EdgeInsets.all(10),
+                padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.amber.shade100,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.amber.shade400),
+                  color: colors.atencaoFundo,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: colors.atencaoBorda),
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.warning_amber_rounded, color: Colors.amber.shade900),
+                    Icon(Icons.warning_amber_rounded, color: colors.atencaoTexto),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'O estoque atual atingiu ou está abaixo da quantidade mínima de alerta (${state.estoqueMinimo} un.).',
+                        'Atenção: o estoque atual (${formatarEstoque(state.estoqueAtual)} un.) atingiu ou está abaixo do alerta (${state.estoqueMinimo} un.).',
                         style: TextStyle(
-                          color: Colors.amber.shade900,
+                          color: colors.atencaoTexto,
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
                         ),
@@ -349,9 +366,8 @@ class _EtapaEstoqueInstrucoesState extends State<EtapaEstoqueInstrucoes> {
             const Divider(),
             const SizedBox(height: 12),
 
-            // Instruções Especiais
             Text(
-              'Instruções de Uso',
+              'Instruções de uso',
               style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 10),
@@ -359,9 +375,11 @@ class _EtapaEstoqueInstrucoesState extends State<EtapaEstoqueInstrucoes> {
               spacing: 6,
               runSpacing: 6,
               children: _instrucoesSugeridas.map((instrucao) {
-                return ActionChip(
+                final selecionada = _instrucaoSelecionada(instrucao);
+                return FilterChip(
                   label: Text(instrucao),
-                  onPressed: () => _adicionarInstrucaoRapida(instrucao),
+                  selected: selecionada,
+                  onSelected: (_) => _alternarInstrucaoRapida(instrucao),
                 );
               }).toList(),
             ),
@@ -455,7 +473,6 @@ class _EtapaEstoqueInstrucoesState extends State<EtapaEstoqueInstrucoes> {
 
             const SizedBox(height: 20),
 
-            // Card Consolidado de Resumo
             Card(
               elevation: 0,
               color: theme.colorScheme.primaryContainer.withValues(alpha: 0.25),
@@ -478,7 +495,7 @@ class _EtapaEstoqueInstrucoesState extends State<EtapaEstoqueInstrucoes> {
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          'Resumo da Prescrição',
+                          'Resumo do medicamento',
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.bold,
                             color: theme.colorScheme.primary,
@@ -495,11 +512,16 @@ class _EtapaEstoqueInstrucoesState extends State<EtapaEstoqueInstrucoes> {
                       theme,
                     ),
                     _buildLinhaResumo(
+                      'Estimulante:',
+                      state.estimulante ? 'Sim (aviso após horário de corte)' : 'Não',
+                      theme,
+                    ),
+                    _buildLinhaResumo(
                       'Frequência:',
                       '${state.frequencia.label} • ${state.usoContinuo ? "Uso contínuo" : "${state.duracaoDias ?? 7} dias"}',
                       theme,
                     ),
-                    if (state.frequencia != Frequencia.quandoNecessario) ...[
+                    if (state.frequencia != Frequencia.quandoNecessario)
                       _buildLinhaResumo(
                         'Horários:',
                         state.horarios.isEmpty
@@ -507,14 +529,11 @@ class _EtapaEstoqueInstrucoesState extends State<EtapaEstoqueInstrucoes> {
                             : state.horarios.map((h) => ScheduleCalculator.formatar(h)).join(', '),
                         theme,
                       ),
-                    ],
-                    if (state.estoqueAtual > 0) ...[
-                      _buildLinhaResumo(
-                        'Estoque:',
-                        '${formatarEstoque(state.estoqueAtual)} un. (Alerta em ${state.estoqueMinimo} un.)',
-                        theme,
-                      ),
-                    ],
+                    _buildLinhaResumo(
+                      'Estoque:',
+                      '${formatarEstoque(state.estoqueAtual)} un. (alerta em ${state.estoqueMinimo} un.)',
+                      theme,
+                    ),
                     if (state.instrucoes.trim().isNotEmpty) ...[
                       _buildLinhaResumo(
                         'Instruções:',

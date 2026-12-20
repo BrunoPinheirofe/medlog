@@ -38,8 +38,8 @@ void main() {
     expect(find.text('Dipirona'), findsOneWidget);
     expect(find.text('Ibuprofeno'), findsOneWidget);
     // Sinaliza estoque baixo e frequência SOS
-    expect(find.textContaining('Estoque baixo'), findsOneWidget);
-    expect(find.text('Quando necessário (SOS)'), findsOneWidget);
+    expect(find.textContaining('Restam 2 un.'), findsOneWidget);
+    expect(find.textContaining('Quando necessário (SOS)'), findsOneWidget);
   });
 
   testWidgets('Exibe estado vazio quando não há medicamentos', (tester) async {
@@ -48,7 +48,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Nenhum medicamento cadastrado'), findsOneWidget);
+    expect(find.textContaining('Nenhum remédio cadastrado'), findsOneWidget);
+    expect(find.text('Cadastrar primeiro remédio'), findsOneWidget);
   });
 
   testWidgets('Exclui o medicamento pela tela de detalhes após confirmação e permite desfazer no SnackBar',
@@ -57,13 +58,17 @@ void main() {
       ..store[dipirona.id] = dipirona
       ..store[ibuprofeno.id] = ibuprofeno;
 
-    await tester.pumpWidget(MaterialApp(home: MedicamentosPage(repository: repository)));
+    await tester.pumpWidget(
+      MaterialApp(home: Scaffold(body: MedicamentosPage(repository: repository))),
+    );
     await tester.pumpAndSettle();
 
-    // Abre a tela de detalhes da Dipirona e aciona a exclusão
+    // Abre a tela de detalhes da Dipirona e aciona a exclusão pelo rodapé
     await tester.tap(find.text('Dipirona'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Remover medicamento'));
+    final btnRemover = find.byKey(const Key('btn_remover_medicamento'));
+    await tester.scrollUntilVisible(btnRemover, 200);
+    await tester.tap(btnRemover);
     await tester.pumpAndSettle();
     expect(find.text('Remover Dipirona?'), findsOneWidget);
 
@@ -85,7 +90,7 @@ void main() {
     expect(find.text('Dipirona'), findsOneWidget);
   });
 
-  testWidgets('Exclui o medicamento arrastando para o lado (swipe) com confirmação e SnackBar',
+  testWidgets('Swipe horizontal não remove medicamento acidentalmente',
       (tester) async {
     final repository = FakeMedicamentoRepository()
       ..store[dipirona.id] = dipirona
@@ -94,23 +99,11 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: MedicamentosPage(repository: repository)));
     await tester.pumpAndSettle();
 
-    // Arrasta o card da Dipirona para a esquerda
-    await tester.drag(find.byKey(const ValueKey('1')), const Offset(-500, 0));
+    await tester.drag(find.text('Dipirona'), const Offset(-500, 0));
     await tester.pumpAndSettle();
 
-    // Exibe o popup de confirmação
-    expect(find.text('Remover Dipirona?'), findsOneWidget);
-    await tester.tap(find.text('Remover'));
-    await tester.pumpAndSettle();
-
-    // Confirma que excluiu e abriu o SnackBar de desfazer
-    expect(repository.store.containsKey('1'), isFalse);
-    expect(find.text('Dipirona foi removido'), findsOneWidget);
-
-    // Após 2 segundos o SnackBar fecha automaticamente
-    await tester.pump(const Duration(seconds: 2));
-    await tester.pumpAndSettle();
-    expect(find.text('Dipirona foi removido'), findsNothing);
+    expect(find.text('Remover Dipirona?'), findsNothing);
+    expect(repository.store.containsKey('1'), isTrue);
   });
 
   testWidgets('Abre página de detalhes ao tocar no medicamento e permite editar',
@@ -118,20 +111,25 @@ void main() {
     final repository = FakeMedicamentoRepository()
       ..store[dipirona.id] = dipirona;
 
-    await tester.pumpWidget(MaterialApp(home: MedicamentosPage(repository: repository)));
+    await tester.pumpWidget(
+      MaterialApp(home: Scaffold(body: MedicamentosPage(repository: repository))),
+    );
     await tester.pumpAndSettle();
 
     // Toca no card da Dipirona para abrir detalhes
     await tester.tap(find.text('Dipirona'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Detalhes do Medicamento'), findsOneWidget);
+    expect(find.text('Detalhes do medicamento'), findsOneWidget);
     expect(find.text('08:00'), findsOneWidget);
     expect(find.text('20:00'), findsOneWidget);
-    expect(find.text('Estoque baixo! Considere repor este medicamento.'), findsOneWidget);
+    expect(
+      find.text('Atenção: Restam apenas 2 comprimidos. Hora de comprar!'),
+      findsOneWidget,
+    );
 
     // Toca em Editar na AppBar
-    await tester.tap(find.byTooltip('Editar medicamento'));
+    await tester.tap(find.byKey(const Key('btn_editar_medicamento')));
     await tester.pumpAndSettle();
 
     expect(find.text('Editar Medicamento'), findsOneWidget);
@@ -141,13 +139,13 @@ void main() {
     await tester.enterText(nomeInput, 'Dipirona Sódica');
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('PRÓXIMO'));
+    await tester.tap(find.text('Próximo'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('PRÓXIMO'));
+    await tester.tap(find.text('Próximo'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('PRÓXIMO'));
+    await tester.tap(find.text('Próximo'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('SALVAR'));
+    await tester.tap(find.text('Salvar medicamento'));
     await tester.pumpAndSettle();
 
     // Verifica que a página de detalhes exibe o nome atualizado
@@ -186,20 +184,23 @@ void main() {
     await tester.pumpAndSettle();
 
     // Na listagem: estoque baixo fracionado mostra "4,5" (sem "4.5")
-    expect(find.textContaining('Estoque baixo (atual: 4,5)'), findsOneWidget);
+    expect(find.textContaining('Restam 4,5 un.'), findsOneWidget);
 
-    // Abre detalhes do xarope (4,5 un.)
+    // Abre detalhes do xarope (4,5 ml)
     await tester.tap(find.text('Xarope Pediátrico'));
     await tester.pumpAndSettle();
-    expect(find.text('4,5 un.'), findsOneWidget);
-    expect(find.text('Estoque baixo! Considere repor este medicamento.'), findsOneWidget);
+    expect(find.text('4,5 ml'), findsOneWidget);
+    expect(
+      find.text('Atenção: Restam apenas 4,5 ml. Hora de comprar!'),
+      findsOneWidget,
+    );
 
-    // Volta e abre detalhes da Vitamina D (10 un. sem ".0")
+    // Volta e abre detalhes da Vitamina D (10 cápsulas sem ".0")
     await tester.pageBack();
     await tester.pumpAndSettle();
     await tester.tap(find.text('Vitamina D'));
     await tester.pumpAndSettle();
-    expect(find.text('10 un.'), findsOneWidget);
+    expect(find.text('10 cápsulas'), findsOneWidget);
   });
 
   testWidgets('Sincroniza listagem principal após edições rápidas por modal na tela de detalhes',
@@ -211,7 +212,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('500 mg'), findsOneWidget);
-    expect(find.textContaining('Estoque baixo'), findsOneWidget);
+    expect(find.textContaining('Restam 2 un.'), findsOneWidget);
 
     await tester.tap(find.text('Dipirona'));
     await tester.pumpAndSettle();
@@ -238,6 +239,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('1000 mg'), findsOneWidget);
-    expect(find.textContaining('Estoque baixo'), findsNothing);
+    expect(find.textContaining('Restam'), findsNothing);
   });
 }

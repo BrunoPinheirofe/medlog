@@ -9,6 +9,11 @@ import '../repositories/fake_repository.dart';
 void main() {
   testWidgets('Deve validar campos obrigatórios e permitir avançar somente com dados válidos',
       (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     // Salvar medicamento (botão fixo no rodapé). O fake trava o save
     // para exercitar o estado de submissão sem depender de banco real.
     final repository = FakeMedicamentoRepository()..travaNoSave = Completer<void>();
@@ -17,10 +22,10 @@ void main() {
     ));
 
     // Passo 0: Identificação
-    expect(find.text('Identificação do Medicamento'), findsOneWidget);
+    expect(find.text('Identificação do medicamento'), findsOneWidget);
 
     // Tentar avançar com nome vazio -> Deve exibir mensagem de validação
-    await tester.tap(find.text('PRÓXIMO'));
+    await tester.tap(find.text('Próximo'));
     await tester.pumpAndSettle();
     expect(find.text('Informe um nome válido com ao menos 2 caracteres'), findsOneWidget);
 
@@ -30,30 +35,33 @@ void main() {
     await tester.pumpAndSettle();
 
     // Inicialmente o prefixIcon é Icons.medication (Comprimido) + 1 no ChoiceChip
+    final chipGotas = find.text('Gotas');
+    await tester.ensureVisible(chipGotas);
+    await tester.pumpAndSettle();
     expect(find.byIcon(Icons.medication), findsNWidgets(2));
     expect(find.byIcon(Icons.water_drop_outlined), findsOneWidget);
 
     // Selecionar forma 'Gotas' -> o prefixIcon passa a ser Icons.water_drop_outlined
-    await tester.tap(find.text('Gotas'));
+    await tester.tap(chipGotas);
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.water_drop_outlined), findsNWidgets(2));
 
     // Avançar para Passo 1: Frequência
-    await tester.tap(find.text('PRÓXIMO'));
+    await tester.tap(find.text('Próximo'));
     await tester.pumpAndSettle();
-    expect(find.text('Frequência e Duração'), findsOneWidget);
+    expect(find.text('Frequência e duração'), findsOneWidget);
 
     // Selecionar "2 vezes ao dia"
     await tester.tap(find.text('2 vezes ao dia'));
     await tester.pumpAndSettle();
 
     // Avançar para Passo 2: Horários
-    await tester.tap(find.text('PRÓXIMO'));
+    await tester.tap(find.text('Próximo'));
     await tester.pumpAndSettle();
     expect(find.text('Horários das Doses'), findsOneWidget);
 
     // Tentar avançar sem horários -> deve bloquear e exibir alerta
-    await tester.tap(find.text('PRÓXIMO'));
+    await tester.tap(find.text('Próximo'));
     await tester.pumpAndSettle();
     expect(find.text('Defina pelo menos um horário de dose para continuar.'), findsOneWidget);
 
@@ -70,10 +78,10 @@ void main() {
     expect(find.text('20:00'), findsOneWidget);
     expect(find.text('2 doses configuradas'), findsOneWidget);
 
-    // Avançar para Passo 3: Estoque, Instruções & Revisão
-    await tester.tap(find.text('PRÓXIMO'));
+    // Avançar para Passo 3: Estoque, instruções e revisão
+    await tester.tap(find.text('Próximo'));
     await tester.pumpAndSettle();
-    expect(find.text('Estoque, Instruções & Revisão'), findsOneWidget);
+    expect(find.text('Estoque, instruções e revisão'), findsOneWidget);
 
     // Adicionar instrução rápida
     final chipInstrucao = find.text('Após refeições');
@@ -82,13 +90,13 @@ void main() {
     await tester.tap(chipInstrucao);
     await tester.pumpAndSettle();
 
-    // Rolar até o Card de Resumo da Prescrição
+    // Rolar até o Card de Resumo do medicamento
     await tester.drag(find.byType(ListView), const Offset(0, -300));
     await tester.pumpAndSettle();
-    expect(find.text('Resumo da Prescrição'), findsOneWidget);
+    expect(find.text('Resumo do medicamento'), findsOneWidget);
 
     // Salvar medicamento (botão fixo no rodapé)
-    final btnSalvar = find.text('SALVAR');
+    final btnSalvar = find.text('Salvar medicamento');
     await tester.tap(btnSalvar);
     await tester.pump(); // Estado de submissão com indicador de progresso
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
@@ -121,6 +129,6 @@ void main() {
     // Clica em 'Continuar editando' e permanece na página
     await tester.tap(find.text('Continuar editando'));
     await tester.pumpAndSettle();
-    expect(find.text('Identificação do Medicamento'), findsOneWidget);
+    expect(find.text('Identificação do medicamento'), findsOneWidget);
   });
 }

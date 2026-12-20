@@ -51,9 +51,9 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('3 un.'), findsOneWidget);
+        expect(find.text('3 comprimidos'), findsOneWidget);
         expect(
-          find.text('Estoque baixo! Considere repor este medicamento.'),
+          find.text('Atenção: Restam apenas 3 comprimidos. Hora de comprar!'),
           findsOneWidget,
         );
 
@@ -72,10 +72,10 @@ void main() {
         await tester.tap(find.text('Salvar'));
         await tester.pumpAndSettle();
 
-        expect(find.text('33 un.'), findsOneWidget);
-        expect(find.text('10 un.'), findsOneWidget);
+        expect(find.text('33 comprimidos'), findsOneWidget);
+        expect(find.text('10 comprimidos'), findsOneWidget);
         expect(
-          find.text('Estoque baixo! Considere repor este medicamento.'),
+          find.text('Atenção: Restam apenas 3 comprimidos. Hora de comprar!'),
           findsNothing,
         );
         expect(repository.store[dipirona.id]?.estoqueAtual, 33);
@@ -108,7 +108,7 @@ void main() {
         await tester.tap(find.text('Cancelar'));
         await tester.pumpAndSettle();
 
-        expect(find.text('3 un.'), findsOneWidget);
+        expect(find.text('3 comprimidos'), findsOneWidget);
         expect(repository.store[dipirona.id]?.estoqueAtual, 3);
       },
     );

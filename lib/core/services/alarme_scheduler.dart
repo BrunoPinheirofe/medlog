@@ -55,6 +55,7 @@ class AlarmeScheduler {
         som: config.som,
         vibracaoHabilitada: config.vibracaoHabilitada,
         alertasCriticos: config.alertasCriticos,
+        minutosAdiamento: config.minutosAdiamento,
       );
     } catch (_) {
       // Falha de agenda não pode derrubar o fluxo do usuário: alarmes apenas
@@ -103,6 +104,7 @@ class AlarmeScheduler {
       som: config.som,
       vibracaoHabilitada: config.vibracaoHabilitada,
       alertasCriticos: config.alertasCriticos,
+      minutosAdiamento: config.minutosAdiamento,
     );
   }
 }

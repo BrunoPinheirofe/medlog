@@ -119,19 +119,25 @@ class AlarmeInappService extends ChangeNotifier {
     }
   }
 
-  /// Ação "Tomei" na tela de alarme: registra todo o grupo e encerra o
+  /// Ação "Tomei" na tela de alarme: registra todo o grupo (ou apenas os
+  /// medicamentos selecionados quando [medicamentoIds] é informado) e encerra o
   /// disparo + cadeia OS.
-  Future<void> tomada() => _registrarGrupoEFinalizar(StatusDose.tomada);
+  Future<void> tomada({Set<String>? medicamentoIds}) =>
+      _registrarGrupoEFinalizar(StatusDose.tomada, medicamentoIds: medicamentoIds);
 
   /// Ação "Pular dose" na tela de alarme: registra todo o grupo como pulado e
   /// encerra o disparo + cadeia OS.
   Future<void> pulada() => _registrarGrupoEFinalizar(StatusDose.pulada);
 
-  Future<void> _registrarGrupoEFinalizar(StatusDose novoStatus) async {
+  Future<void> _registrarGrupoEFinalizar(
+    StatusDose novoStatus, {
+    Set<String>? medicamentoIds,
+  }) async {
     final disparo = _disparoAtivo;
     if (disparo == null) return;
     for (final item in disparo.itens) {
-      if (_deveRegistrar(item)) {
+      if (_deveRegistrar(item) &&
+          (medicamentoIds == null || medicamentoIds.contains(item.medicamento.id))) {
         await _doseRepository.registrarStatusDose(
           medicamento: item.medicamento,
           dataIso: disparo.dataIso,
