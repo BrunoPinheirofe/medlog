@@ -90,6 +90,7 @@ class ItemDoseDia extends Equatable {
   final bool silenciada;
   final String? registroId;
   final bool extra;
+  final int? registradoEm;
 
   const ItemDoseDia({
     required this.medicamento,
@@ -98,6 +99,7 @@ class ItemDoseDia extends Equatable {
     this.silenciada = false,
     this.registroId,
     this.extra = false,
+    this.registradoEm,
   });
 
   bool get isTomada => status == StatusDose.tomada;
@@ -111,6 +113,7 @@ class ItemDoseDia extends Equatable {
         silenciada,
         registroId,
         extra,
+        registradoEm,
       ];
 }
 

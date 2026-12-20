@@ -57,8 +57,8 @@ void main() {
     expect(find.text('Ansiedade'), findsOneWidget);
     expect(find.text('Foco'), findsOneWidget);
     expect(find.text('Energia'), findsOneWidget);
-    expect(find.text('Qualidade do Sono'), findsOneWidget);
-    expect(find.text('Efeitos Colaterais'), findsOneWidget);
+    expect(find.text('Qualidade do sono'), findsOneWidget);
+    expect(find.text('Efeitos colaterais'), findsOneWidget);
     expect(find.byKey(const Key('btn_salvar_checkin')), findsOneWidget);
   });
 

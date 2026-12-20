@@ -18,6 +18,7 @@ class CadastroMedicamentoState extends Equatable {
   final int estoqueMinimo;
   final String instrucoes;
   final String? fotoUrl;
+  final bool estimulante;
   final bool isSubmitting;
   final bool isSuccess;
   final String? errorMessage;
@@ -41,6 +42,7 @@ class CadastroMedicamentoState extends Equatable {
     this.estoqueMinimo = 5,
     this.instrucoes = '',
     this.fotoUrl,
+    this.estimulante = false,
     this.isSubmitting = false,
     this.isSuccess = false,
     this.errorMessage,
@@ -65,6 +67,7 @@ class CadastroMedicamentoState extends Equatable {
       estoqueMinimo: m.estoqueMinimo,
       instrucoes: m.instrucoes ?? '',
       fotoUrl: m.fotoUrl,
+      estimulante: m.estimulante,
     );
   }
 
@@ -135,6 +138,7 @@ class CadastroMedicamentoState extends Equatable {
       estoqueAtual: estoqueAtual,
       estoqueMinimo: estoqueMinimo,
       fotoUrl: fotoUrl,
+      estimulante: estimulante,
     );
   }
 
@@ -157,6 +161,7 @@ class CadastroMedicamentoState extends Equatable {
     int? estoqueMinimo,
     String? instrucoes,
     String? fotoUrl,
+    bool? estimulante,
     bool? isSubmitting,
     bool? isSuccess,
     String? errorMessage,
@@ -180,6 +185,7 @@ class CadastroMedicamentoState extends Equatable {
       estoqueMinimo: estoqueMinimo ?? this.estoqueMinimo,
       instrucoes: instrucoes ?? this.instrucoes,
       fotoUrl: fotoUrl ?? this.fotoUrl,
+      estimulante: estimulante ?? this.estimulante,
       isSubmitting: isSubmitting ?? this.isSubmitting,
       isSuccess: isSuccess ?? this.isSuccess,
       errorMessage: errorMessage,
@@ -206,6 +212,7 @@ class CadastroMedicamentoState extends Equatable {
         estoqueMinimo,
         instrucoes,
         fotoUrl,
+        estimulante,
         isSubmitting,
         isSuccess,
         errorMessage,

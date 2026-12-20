@@ -40,10 +40,10 @@ class _CadastroMedicamentoView extends StatelessWidget {
   const _CadastroMedicamentoView();
 
   final List<String> _stepTitles = const [
-    'Identificação',
+    'Nome',
     'Frequência',
     'Horários',
-    'Detalhes & Estoque',
+    'Estoque',
   ];
 
   Future<bool> _confirmarDescarte(BuildContext context, CadastroMedicamentoState state) async {
@@ -162,8 +162,9 @@ class _CadastroMedicamentoView extends StatelessWidget {
                         if (state.etapaAtual > 0)
                           OutlinedButton.icon(
                             icon: const Icon(Icons.arrow_back),
-                            label: const Text('VOLTAR'),
+                            label: const Text('Voltar'),
                             style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(48, 48),
                               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                             ),
                             onPressed: () {
@@ -172,9 +173,10 @@ class _CadastroMedicamentoView extends StatelessWidget {
                           )
                         else
                           const SizedBox.shrink(),
-                        ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
+                        FilledButton(
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(48, 48),
+                            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 12),
                           ),
                           onPressed: state.isSubmitting
                               ? null
@@ -195,10 +197,10 @@ class _CadastroMedicamentoView extends StatelessWidget {
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Text(
-                                      state.etapaAtual < 3 ? 'PRÓXIMO' : 'SALVAR',
+                                      state.etapaAtual < 3 ? 'Próximo' : 'Salvar medicamento',
                                       style: const TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.bold,
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w600,
                                       ),
                                     ),
                                     const SizedBox(width: 6),
@@ -277,14 +279,14 @@ class _CadastroMedicamentoView extends StatelessWidget {
                 } else {
                   childWidget = Center(
                     key: const ValueKey('number_dot'),
-                    child: Text(
-                      '${stepIndex + 1}',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: theme.colorScheme.onSurfaceVariant,
+                      child: Text(
+                        '${stepIndex + 1}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                       ),
-                    ),
                   );
                 }
 
@@ -315,20 +317,30 @@ class _CadastroMedicamentoView extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: List.generate(_stepTitles.length, (index) {
               final isActive = index == etapaAtual;
-              return AnimatedDefaultTextStyle(
-                duration: animationDuration,
-                curve: animationCurve,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
-                  color: isActive
-                      ? theme.colorScheme.primary
-                      : theme.colorScheme.onSurfaceVariant,
+              return Expanded(
+                child: AnimatedDefaultTextStyle(
+                  duration: animationDuration,
+                  curve: animationCurve,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
+                    color: isActive
+                        ? theme.colorScheme.primary
+                        : theme.colorScheme.onSurfaceVariant,
+                  ),
+                  child: Text(
+                    _stepTitles[index],
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: index == 0
+                        ? TextAlign.left
+                        : index == _stepTitles.length - 1
+                            ? TextAlign.right
+                            : TextAlign.center,
+                  ),
                 ),
-                child: Text(_stepTitles[index]),
               );
             }),
           ),

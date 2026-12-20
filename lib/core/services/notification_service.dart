@@ -74,6 +74,9 @@ class AlarmeAgendamento {
   /// Controle de vibração para este agendamento.
   final bool vibracaoHabilitada;
 
+  /// Minutos de adiamento exibidos na ação da notificação Android.
+  final int minutosAdiamento;
+
   /// Som toca por até 60 s e a notificação se cancela sozinha (FR-014).
   final int timeoutSegundos;
 
@@ -90,6 +93,7 @@ class AlarmeAgendamento {
     this.timeoutSegundos = 60,
     this.comAcoes = true,
     this.vibracaoHabilitada = true,
+    this.minutosAdiamento = 15,
   });
 }
 
@@ -195,8 +199,8 @@ class NotificacoesPluginCanal implements AlarmeCanal {
       vibrationPattern: androidVibrationPattern,
       timeoutAfter: a.timeoutSegundos * 1000,
       actions: a.comAcoes
-          ? const [
-              AndroidNotificationAction(
+          ? [
+              const AndroidNotificationAction(
                 'tomei',
                 'Tomei',
                 showsUserInterface: false,
@@ -204,11 +208,11 @@ class NotificacoesPluginCanal implements AlarmeCanal {
               ),
               AndroidNotificationAction(
                 'adiar',
-                'Adiar 15 min',
+                'Adiar ${a.minutosAdiamento} min',
                 showsUserInterface: false,
                 cancelNotification: true,
               ),
-              AndroidNotificationAction(
+              const AndroidNotificationAction(
                 'pular',
                 'Pular',
                 showsUserInterface: false,
@@ -307,6 +311,7 @@ class NotificationService {
     required bool comSom,
     required String som,
     required bool vibracaoHabilitada,
+    int minutosAdiamento = 15,
   }) async {
     for (final disparo in disparos) {
       await cancelarCadeia(dataIso: disparo.dataIso, horario: disparo.horario);
@@ -324,6 +329,7 @@ class NotificationService {
         comSom: comSom,
         som: som,
         vibracaoHabilitada: vibracaoHabilitada,
+        minutosAdiamento: minutosAdiamento,
       );
     }
   }
@@ -336,6 +342,7 @@ class NotificationService {
     required bool comSom,
     required String som,
     required bool vibracaoHabilitada,
+    int minutosAdiamento = 15,
   }) async {
     await cancelarCadeia(dataIso: disparo.dataIso, horario: disparo.horario);
     await _agendarCadeia(
@@ -345,6 +352,7 @@ class NotificationService {
       comSom: comSom,
       som: som,
       vibracaoHabilitada: vibracaoHabilitada,
+      minutosAdiamento: minutosAdiamento,
     );
   }
 
@@ -372,6 +380,7 @@ class NotificationService {
     required bool comSom,
     required String som,
     required bool vibracaoHabilitada,
+    int minutosAdiamento = 15,
   }) async {
     final payload = AlarmePayload.fromDisparo(disparo).toJson();
     final rodadas = [
@@ -391,6 +400,7 @@ class NotificationService {
         comSom: comSom,
         som: som,
         vibracaoHabilitada: vibracaoHabilitada,
+        minutosAdiamento: minutosAdiamento,
       ));
     }
   }

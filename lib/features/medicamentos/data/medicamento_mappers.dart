@@ -54,6 +54,7 @@ extension MedicamentoRowX on Medicamento {
       'estoque_atual': estoqueAtual,
       'estoque_minimo': estoqueMinimo,
       'foto_url': fotoUrl,
+      'estimulante': estimulante ? 1 : 0,
       'criado_em': criadoEm,
       'atualizado_em': atualizadoEm,
     };
@@ -97,5 +98,6 @@ Medicamento medicamentoFromRow(
     estoqueAtual: (row['estoque_atual']! as num).toDouble(),
     estoqueMinimo: row['estoque_minimo']! as int,
     fotoUrl: row['foto_url'] as String?,
+    estimulante: ((row['estimulante'] as int?) ?? 0) == 1,
   );
 }

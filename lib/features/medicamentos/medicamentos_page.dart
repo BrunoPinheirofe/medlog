@@ -4,18 +4,27 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/services/alarme_scheduler.dart';
+import '../../core/theme/app_theme.dart';
 import 'bloc/medicamentos_bloc.dart';
 import 'domain/estoque_dose_calculator.dart';
 import 'models/medicamento.dart';
 import 'repositories/medicamento_repository.dart';
+import 'views/cadastro_medicamento_page.dart';
 import 'views/detalhe_medicamento_page.dart';
 
 /// Listagem de medicamentos persistidos no SQLite local, via [MedicamentosBloc].
 class MedicamentosPage extends StatelessWidget {
-  const MedicamentosPage({super.key, this.repository});
+  const MedicamentosPage({
+    super.key,
+    this.repository,
+    this.onCadastrarPrimeiro,
+  });
 
   /// Injetável para testes; em produção usa a implementação SQLite.
   final MedicamentoRepository? repository;
+
+  /// Callback opcional para o botão do estado vazio.
+  final VoidCallback? onCadastrarPrimeiro;
 
   @override
   Widget build(BuildContext context) {
@@ -24,60 +33,104 @@ class MedicamentosPage extends StatelessWidget {
         repository: repository,
         alarmeScheduler: AlarmeScheduler.instance,
       )..add(LoadMedicamentos()),
-      child: _MedicamentosView(repository: repository),
+      child: _MedicamentosView(
+        repository: repository,
+        onCadastrarPrimeiro: onCadastrarPrimeiro,
+      ),
     );
   }
 }
 
 class _MedicamentosView extends StatelessWidget {
-  const _MedicamentosView({this.repository});
+  const _MedicamentosView({
+    this.repository,
+    this.onCadastrarPrimeiro,
+  });
 
   final MedicamentoRepository? repository;
+  final VoidCallback? onCadastrarPrimeiro;
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: BlocConsumer<MedicamentosBloc, MedicamentosState>(
-        listener: (context, state) {
-          if (state.errorMessage != null) {
-            ScaffoldMessenger.of(context)
-              ..hideCurrentSnackBar()
-              ..showSnackBar(SnackBar(content: Text(state.errorMessage!)));
-          }
-        },
-        builder: (context, state) {
-          if (state.status == MedicamentosStatus.loading) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (state.estaVazia) {
-            return const Center(
-              child: Text(
-                'Nenhum medicamento cadastrado.\nUse o botão + para adicionar.',
-                textAlign: TextAlign.center,
+    return BlocConsumer<MedicamentosBloc, MedicamentosState>(
+      listener: (context, state) {
+        if (state.errorMessage != null) {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(content: Text(state.errorMessage!)));
+        }
+      },
+      builder: (context, state) {
+        if (state.status == MedicamentosStatus.loading) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (state.estaVazia) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.medication_outlined,
+                    size: 56,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Nenhum remédio cadastrado ainda.',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Tudo fica salvo só neste celular.',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 20),
+                  FilledButton.icon(
+                    onPressed: onCadastrarPrimeiro ??
+                        () async {
+                          final bloc = context.read<MedicamentosBloc>();
+                          final salvo = await Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => CadastroMedicamentoPage(
+                                repository: repository,
+                              ),
+                            ),
+                          );
+                          if (salvo != null && context.mounted) {
+                            bloc.add(LoadMedicamentos());
+                          }
+                        },
+                    icon: const Icon(Icons.add),
+                    label: const Text('Cadastrar primeiro remédio'),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(48, 48),
+                    ),
+                  ),
+                ],
               ),
-            );
-          }
-          return ListView.builder(
-            padding: const EdgeInsets.all(16),
-            itemCount: state.medicamentos.length,
-            itemBuilder: (context, index) {
-              final medicamento = state.medicamentos[index];
-              return Dismissible(
-                key: ValueKey(medicamento.id),
-                direction: DismissDirection.horizontal,
-                background: const _SwipeDeleteBackground(alignment: Alignment.centerLeft),
-                secondaryBackground: const _SwipeDeleteBackground(alignment: Alignment.centerRight),
-                confirmDismiss: (_) => confirmarExclusaoMedicamento(context, medicamento),
-                onDismissed: (_) => _executarExclusaoComDesfazer(context, medicamento),
-                child: _MedicamentoCard(
-                  medicamento: medicamento,
-                  onTap: () => _abrirDetalhes(context, medicamento),
-                ),
-              );
-            },
+            ),
           );
-        },
-      ),
+        }
+        return ListView.builder(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+          itemCount: state.medicamentos.length,
+          itemBuilder: (context, index) {
+            final medicamento = state.medicamentos[index];
+            return _MedicamentoCard(
+              medicamento: medicamento,
+              onTap: () => _abrirDetalhes(context, medicamento),
+            );
+          },
+        );
+      },
     );
   }
 
@@ -105,7 +158,7 @@ class _MedicamentosView extends StatelessWidget {
     final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
     final controller = messenger.showSnackBar(
       SnackBar(
-        duration: const Duration(seconds: 2),
+        duration: const Duration(seconds: 5),
         content: Text('${medicamento.nome} foi removido'),
         action: SnackBarAction(
           label: 'Desfazer',
@@ -113,32 +166,8 @@ class _MedicamentosView extends StatelessWidget {
         ),
       ),
     );
-    final timer = Timer(const Duration(seconds: 2), controller.close);
+    final timer = Timer(const Duration(seconds: 5), controller.close);
     controller.closed.whenComplete(timer.cancel);
-  }
-}
-
-class _SwipeDeleteBackground extends StatelessWidget {
-  const _SwipeDeleteBackground({required this.alignment});
-
-  final Alignment alignment;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      alignment: alignment,
-      decoration: BoxDecoration(
-        color: colorScheme.errorContainer,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Icon(
-        Icons.delete_outline,
-        color: colorScheme.onErrorContainer,
-      ),
-    );
   }
 }
 
@@ -153,28 +182,131 @@ class _MedicamentoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = context.medLogColors;
     final bool estoqueBaixo = medicamento.estoqueAtual <= medicamento.estoqueMinimo;
     final String detalhes = [
-      if (medicamento.doseValor != null) medicamento.descricaoDose,
+      if (medicamento.doseValor != null && medicamento.doseValor! > 0)
+        medicamento.descricaoDose,
+      medicamento.forma.label,
       medicamento.frequencia.label,
-      if (estoqueBaixo) 'Estoque baixo (atual: ${formatarEstoque(medicamento.estoqueAtual)})',
     ].join(' • ');
 
     final Color cor = medicamento.corHex != null
         ? Color(medicamento.corHex!)
-        : Theme.of(context).colorScheme.primary;
+        : theme.colorScheme.primary;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      child: ListTile(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
         onTap: onTap,
-        leading: CircleAvatar(
-          backgroundColor: cor.withValues(alpha: 0.12),
-          foregroundColor: cor,
-          child: Icon(medicamento.forma.icon),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: 22,
+                backgroundColor: cor.withValues(alpha: 0.14),
+                foregroundColor: cor,
+                child: Icon(medicamento.forma.icon),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      medicamento.nome,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      detalhes,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontSize: 13,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    if (medicamento.estimulante || estoqueBaixo) ...[
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          if (medicamento.estimulante)
+                            _BadgeInfo(
+                              label: 'Estimulante',
+                              icone: Icons.bolt,
+                              fundo: colors.atencaoFundo,
+                              texto: colors.atencaoTexto,
+                            ),
+                          if (estoqueBaixo)
+                            _BadgeInfo(
+                              label:
+                                  'Restam ${formatarEstoque(medicamento.estoqueAtual)} un.',
+                              icone: Icons.inventory_2_outlined,
+                              fundo: colors.atencaoFundo,
+                              texto: colors.atencaoTexto,
+                            ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.chevron_right,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ],
+          ),
         ),
-        title: Text(medicamento.nome, style: Theme.of(context).textTheme.titleMedium),
-        subtitle: Text(detalhes, maxLines: 2, overflow: TextOverflow.ellipsis),
+      ),
+    );
+  }
+}
+
+class _BadgeInfo extends StatelessWidget {
+  const _BadgeInfo({
+    required this.label,
+    required this.icone,
+    required this.fundo,
+    required this.texto,
+  });
+
+  final String label;
+  final IconData icone;
+  final Color fundo;
+  final Color texto;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: fundo,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icone, size: 14, color: texto),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: texto,
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -46,11 +46,11 @@ class MetricasCheckin {
   ];
 
   static const List<NivelMetrica> sono = [
-    NivelMetrica(valor: 1, label: 'Péssimo', emoji: '😴'),
-    NivelMetrica(valor: 2, label: 'Ruim', emoji: '🛌'),
-    NivelMetrica(valor: 3, label: 'Regular', emoji: '🥱'),
-    NivelMetrica(valor: 4, label: 'Bom', emoji: '💤'),
-    NivelMetrica(valor: 5, label: 'Reparador', emoji: '✨'),
+    NivelMetrica(valor: 1, label: 'Péssimo', emoji: '🥱'),
+    NivelMetrica(valor: 2, label: 'Ruim', emoji: '😪'),
+    NivelMetrica(valor: 3, label: 'Regular', emoji: '😐'),
+    NivelMetrica(valor: 4, label: 'Bom', emoji: '😴'),
+    NivelMetrica(valor: 5, label: 'Reparador', emoji: '😌'),
   ];
 
   /// Efeitos colaterais comuns em tratamentos psiquiátricos/neurológicos (PRD Épico 3.2).

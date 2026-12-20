@@ -1,6 +1,5 @@
-import 'package:flutter/material.dart' hide TimeOfDay;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' as mui;
+import 'package:material_ui/material_ui.dart';
 import 'package:medlog/core/services/alarme_inapp_service.dart';
 import 'package:medlog/core/services/alarme_scheduler.dart';
 import 'package:medlog/core/services/notification_service.dart';
@@ -28,7 +27,7 @@ Medicamento _med(String id, String nome) => Medicamento(
       nome: nome,
       forma: FormaMedicamento.comprimido,
       frequencia: Frequencia.personalizado,
-      horarios: const [mui.TimeOfDay(hour: 8, minute: 0)],
+      horarios: const [TimeOfDay(hour: 8, minute: 0)],
       doseValor: 2,
       doseUnidade: 'comprimidos',
     );

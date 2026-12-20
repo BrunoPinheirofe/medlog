@@ -7,7 +7,7 @@ class AppDatabase {
   AppDatabase._();
 
   static const String databaseName = 'medlog.db';
-  static const int databaseVersion = 7;
+  static const int databaseVersion = 8;
 
   static Future<Database>? _instance;
 
@@ -59,6 +59,7 @@ class AppDatabase {
         estoque_atual REAL NOT NULL DEFAULT 0,
         estoque_minimo INTEGER NOT NULL DEFAULT 5,
         foto_url TEXT,
+        estimulante INTEGER NOT NULL DEFAULT 0,
         criado_em INTEGER NOT NULL,
         atualizado_em INTEGER NOT NULL
       );
@@ -77,6 +78,7 @@ class AppDatabase {
     await _migrateV4ParaV5(db);
     await _migrateV5ParaV6(db);
     await _migrateV6ParaV7(db);
+    await _migrateV7ParaV8(db);
   }
 
   static Future<void> _createRegistrosDoseTable(Database db) async {
@@ -129,6 +131,9 @@ class AppDatabase {
     if (oldVersion < 7 && newVersion >= 7) {
       await _migrateV6ParaV7(db);
     }
+    if (oldVersion < 8 && newVersion >= 8) {
+      await _migrateV7ParaV8(db);
+    }
   }
 
   /// v5→v6: tabelas de check-in diário de sintomas e efeitos colaterais.
@@ -177,6 +182,31 @@ class AppDatabase {
     if (!names.contains('vibracao_habilitada')) {
       await db.execute(
         'ALTER TABLE alarme_config ADD COLUMN vibracao_habilitada INTEGER NOT NULL DEFAULT 1;',
+      );
+    }
+  }
+
+  /// v7→v8: adiciona flag de medicamento estimulante, horário de corte
+  /// para estimulantes e preferência de alertas críticos (furar DND).
+  static Future<void> _migrateV7ParaV8(Database db) async {
+    final medCols = await db.rawQuery('PRAGMA table_info(medicamentos);');
+    final medNames = medCols.map((c) => c['name'] as String).toSet();
+    if (medNames.isNotEmpty && !medNames.contains('estimulante')) {
+      await db.execute(
+        'ALTER TABLE medicamentos ADD COLUMN estimulante INTEGER NOT NULL DEFAULT 0;',
+      );
+    }
+
+    final cfgCols = await db.rawQuery('PRAGMA table_info(alarme_config);');
+    final cfgNames = cfgCols.map((c) => c['name'] as String).toSet();
+    if (cfgNames.isNotEmpty && !cfgNames.contains('horario_corte_estimulante')) {
+      await db.execute(
+        "ALTER TABLE alarme_config ADD COLUMN horario_corte_estimulante TEXT NOT NULL DEFAULT '17:00';",
+      );
+    }
+    if (cfgNames.isNotEmpty && !cfgNames.contains('alertas_criticos_habilitado')) {
+      await db.execute(
+        'ALTER TABLE alarme_config ADD COLUMN alertas_criticos_habilitado INTEGER NOT NULL DEFAULT 0;',
       );
     }
   }

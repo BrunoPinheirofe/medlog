@@ -87,6 +87,10 @@ class CadastroMedicamentoBloc
       emit(state.copyWith(corHex: event.corHex));
     });
 
+    on<UpdateEstimulante>((event, emit) {
+      emit(state.copyWith(estimulante: event.estimulante));
+    });
+
     on<UpdateFrequencia>((event, emit) {
       List<TimeOfDay> horariosAjustados = state.horarios;
       if (event.frequencia == Frequencia.quandoNecessario) {

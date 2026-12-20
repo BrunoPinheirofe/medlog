@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/theme/app_theme.dart';
 import '../../bloc/cadastro_medicamento_bloc.dart';
 import '../../models/medicamento.dart';
 
@@ -17,11 +18,11 @@ class _EtapaNomeFormaState extends State<EtapaNomeForma> {
 
   static const List<String> _unidadesComuns = [
     'mg',
+    'mcg',
+    'g',
     'ml',
     'gotas',
-    'comprimido',
-    'g',
-    'mcg',
+    'comp.',
     'UI',
   ];
 
@@ -52,8 +53,8 @@ class _EtapaNomeFormaState extends State<EtapaNomeForma> {
 
   @override
   void dispose() {
-    _nomeController.disposeDisposeSafely();
-    _doseController.disposeDisposeSafely();
+    _nomeController.dispose();
+    _doseController.dispose();
     super.dispose();
   }
 
@@ -66,33 +67,41 @@ class _EtapaNomeFormaState extends State<EtapaNomeForma> {
         if (_nomeController.text != state.nome) {
           _nomeController.text = state.nome;
         }
+        final doseTexto = state.doseValor != null
+            ? (state.doseValor! % 1 == 0
+                ? state.doseValor!.toInt().toString()
+                : state.doseValor!.toString())
+            : '';
+        if (_doseController.text != doseTexto && !_doseController.selection.isValid) {
+          _doseController.text = doseTexto;
+        }
       },
       builder: (context, state) {
         final theme = Theme.of(context);
+        final colors = context.medLogColors;
         final isNomeInvalido = state.tentouAvancar && !state.isNomeValido;
 
         return ListView(
           children: [
             Text(
-              'Identificação do Medicamento',
+              'Identificação do medicamento',
               style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 6),
             Text(
-              'Informe o nome, dosagem e como o medicamento é administrado.',
+              'Informe o nome, dosagem e como o medicamento é usado.',
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
 
-            // Campo Nome
             TextFormField(
               controller: _nomeController,
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(
                 labelText: 'Nome do medicamento *',
-                hintText: 'Ex: Paracetamol, Losartana, Amoxicilina',
+                hintText: 'Ex: Sertralina, Ritalina, Escitalopram',
                 prefixIcon: Icon(
                   state.forma.icon,
                   color: state.corHex != null
@@ -110,9 +119,8 @@ class _EtapaNomeFormaState extends State<EtapaNomeForma> {
                     );
               },
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 18),
 
-            // Linha de Dosagem (Valor + Unidade)
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -123,7 +131,7 @@ class _EtapaNomeFormaState extends State<EtapaNomeForma> {
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     decoration: const InputDecoration(
                       labelText: 'Dose / Concentração',
-                      hintText: 'Ex: 500',
+                      hintText: 'Ex: 50',
                       prefixIcon: Icon(Icons.scale_outlined),
                       border: OutlineInputBorder(),
                     ),
@@ -163,14 +171,63 @@ class _EtapaNomeFormaState extends State<EtapaNomeForma> {
                 ),
               ],
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 18),
 
-            // Forma Farmacêutica
+            // Toggle de medicamento estimulante (PRD 2.4)
+            Material(
+              color: state.estimulante
+                  ? colors.atencaoFundo
+                  : theme.colorScheme.surfaceContainerLow,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: BorderSide(
+                  color: state.estimulante
+                      ? colors.atencaoBorda
+                      : theme.colorScheme.outlineVariant,
+                ),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: SwitchListTile(
+                key: const Key('switch_estimulante'),
+                secondary: Icon(
+                  Icons.bolt,
+                  color: state.estimulante
+                      ? colors.atencaoTexto
+                      : theme.colorScheme.onSurfaceVariant,
+                ),
+                title: Text(
+                  'Este remédio é estimulante?',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: state.estimulante
+                        ? colors.atencaoTexto
+                        : theme.colorScheme.onSurface,
+                  ),
+                ),
+                subtitle: Text(
+                  'Mostraremos um aviso se você for tomar tarde da noite (padrão após as 17:00).',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: state.estimulante
+                        ? colors.atencaoTexto.withValues(alpha: 0.9)
+                        : theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                value: state.estimulante,
+                onChanged: (valor) {
+                  context.read<CadastroMedicamentoBloc>().add(
+                        UpdateEstimulante(valor),
+                      );
+                },
+              ),
+            ),
+            const SizedBox(height: 22),
+
             Text(
-              'Forma Farmacêutica',
+              'Forma farmacêutica',
               style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             Wrap(
               spacing: 8.0,
               runSpacing: 8.0,
@@ -184,7 +241,15 @@ class _EtapaNomeFormaState extends State<EtapaNomeForma> {
                         ? theme.colorScheme.onPrimary
                         : theme.colorScheme.primary,
                   ),
-                  label: Text(forma.label),
+                  label: Text(
+                    forma.label,
+                    style: TextStyle(
+                      color: isSelected
+                          ? theme.colorScheme.onPrimary
+                          : theme.colorScheme.onSurface,
+                    ),
+                  ),
+                  selectedColor: theme.colorScheme.primary,
                   selected: isSelected,
                   onSelected: (selected) {
                     if (selected) {
@@ -196,9 +261,8 @@ class _EtapaNomeFormaState extends State<EtapaNomeForma> {
                 );
               }).toList(),
             ),
-            const SizedBox(height: 28),
+            const SizedBox(height: 22),
 
-            // Cor de Identificação (Opcional)
             Row(
               children: [
                 Text(
@@ -209,6 +273,7 @@ class _EtapaNomeFormaState extends State<EtapaNomeForma> {
                 Text(
                   '(opcional)',
                   style: theme.textTheme.bodySmall?.copyWith(
+                    fontSize: 12,
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
@@ -216,7 +281,7 @@ class _EtapaNomeFormaState extends State<EtapaNomeForma> {
             ),
             const SizedBox(height: 12),
             SizedBox(
-              height: 40,
+              height: 48,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 itemCount: _coresDisponiveis.length,
@@ -226,35 +291,40 @@ class _EtapaNomeFormaState extends State<EtapaNomeForma> {
                   final corValor = cor.toARGB32();
                   final isSelected = state.corHex == corValor;
                   return InkWell(
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(24),
                     onTap: () {
                       context.read<CadastroMedicamentoBloc>().add(
                             UpdateCor(isSelected ? null : corValor),
                           );
                     },
                     child: Container(
-                      width: 36,
-                      height: 36,
+                      width: 44,
+                      height: 44,
+                      padding: const EdgeInsets.all(3),
                       decoration: BoxDecoration(
-                        color: cor,
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: isSelected ? theme.colorScheme.primary : Colors.transparent,
-                          width: 3,
+                          color: isSelected
+                              ? theme.colorScheme.onSurface
+                              : Colors.transparent,
+                          width: 2.5,
                         ),
-                        boxShadow: isSelected
-                            ? [
-                                BoxShadow(
-                                  color: cor.withValues(alpha: 0.4),
-                                  blurRadius: 6,
-                                  spreadRadius: 2,
-                                )
-                              ]
+                      ),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: cor,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: isSelected
+                                ? theme.colorScheme.surface
+                                : Colors.transparent,
+                            width: 2,
+                          ),
+                        ),
+                        child: isSelected
+                            ? const Icon(Icons.check, size: 18, color: Colors.white)
                             : null,
                       ),
-                      child: isSelected
-                          ? const Icon(Icons.check, size: 20, color: Colors.white)
-                          : null,
                     ),
                   );
                 },
@@ -264,11 +334,5 @@ class _EtapaNomeFormaState extends State<EtapaNomeForma> {
         );
       },
     );
-  }
-}
-
-extension _TextEditingControllerExt on TextEditingController {
-  void disposeDisposeSafely() {
-    dispose();
   }
 }

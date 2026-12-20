@@ -48,6 +48,15 @@ class UpdateCor extends CadastroMedicamentoEvent {
   List<Object?> get props => [corHex];
 }
 
+class UpdateEstimulante extends CadastroMedicamentoEvent {
+  final bool estimulante;
+
+  const UpdateEstimulante(this.estimulante);
+
+  @override
+  List<Object?> get props => [estimulante];
+}
+
 class UpdateFrequencia extends CadastroMedicamentoEvent {
   final Frequencia frequencia;
   final int? intervaloHoras;

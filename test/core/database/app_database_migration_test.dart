@@ -376,5 +376,66 @@ void main() {
 
     await db.close();
   });
+
+  test('migra da versão 7 para a versão 8 adicionando estimulante, horario_corte_estimulante e alertas_criticos_habilitado', () async {
+    final db = await databaseFactory.openDatabase(
+      inMemoryDatabasePath,
+      options: OpenDatabaseOptions(
+        version: 7,
+        onConfigure: AppDatabase.configureForeignKeys,
+        onCreate: (db, _) async {
+          await db.execute('''
+            CREATE TABLE medicamentos (
+              id TEXT PRIMARY KEY,
+              nome TEXT NOT NULL,
+              forma TEXT NOT NULL,
+              frequencia TEXT NOT NULL,
+              dose_valor REAL,
+              dose_unidade TEXT,
+              cor_hex INTEGER,
+              uso_continuo INTEGER NOT NULL DEFAULT 1,
+              duracao_dias INTEGER,
+              data_inicio TEXT,
+              instrucoes TEXT,
+              intervalo_horas INTEGER,
+              estoque_atual REAL NOT NULL DEFAULT 0,
+              estoque_minimo INTEGER NOT NULL DEFAULT 5,
+              foto_url TEXT,
+              criado_em INTEGER NOT NULL,
+              atualizado_em INTEGER NOT NULL
+            );
+          ''');
+          await db.execute('''
+            CREATE TABLE alarme_config (
+              id INTEGER PRIMARY KEY CHECK (id = 1),
+              som TEXT NOT NULL DEFAULT 'padrao',
+              habilitado INTEGER NOT NULL DEFAULT 1,
+              minutos_adiamento INTEGER NOT NULL DEFAULT 15,
+              vibracao_habilitada INTEGER NOT NULL DEFAULT 1
+            );
+          ''');
+          await db.execute('''
+            INSERT INTO medicamentos (id, nome, forma, frequencia, criado_em, atualizado_em)
+            VALUES ('med-v7', 'Ritalina', 'comprimido', 'umaVez', 1000, 1000);
+          ''');
+          await db.execute(
+            "INSERT INTO alarme_config (id, som, habilitado, minutos_adiamento, vibracao_habilitada) VALUES (1, 'suave', 1, 10, 1);",
+          );
+        },
+      ),
+    );
+
+    await AppDatabase.migrate(db, 7, 8);
+
+    final medRows = await db.query('medicamentos', where: 'id = ?', whereArgs: ['med-v7']);
+    expect(medRows.first['estimulante'], 0);
+
+    final configRows = await db.query('alarme_config');
+    expect(configRows.first['som'], 'suave');
+    expect(configRows.first['horario_corte_estimulante'], '17:00');
+    expect(configRows.first['alertas_criticos_habilitado'], 0);
+
+    await db.close();
+  });
 }
 

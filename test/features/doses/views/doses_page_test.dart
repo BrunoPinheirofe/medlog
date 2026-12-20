@@ -194,24 +194,26 @@ void main() {
     expect(find.text('19:00'), findsOneWidget);
     expect(find.text('Losartana'), findsNWidgets(2));
 
-    // Toca na primeira dose de Losartana (07:00) para marcar como tomada
-    await tester.tap(find.text('Losartana').first);
+    // Toca no botão explícito "Tomei" da primeira dose de Losartana (07:00)
+    await tester.tap(find.byKey(const Key('btn_tomei_med-1_07:00')));
     await tester.pumpAndSettle();
 
     expect(medRepo.store['med-1']!.estoqueAtual, 9);
-    // O ícone de comprimido continua visível nas duas doses de Losartana + badge de check
-    expect(find.byIcon(Icons.medication), findsNWidgets(2));
-    expect(find.byIcon(Icons.check_circle), findsOneWidget);
+    expect(find.textContaining('Tomada às'), findsOneWidget);
 
-    // Silencia apenas a primeira dose (07:00); a de 19:00 permanece ativa
-    await tester.tap(find.byTooltip('Silenciar esta dose').first);
+    // Abre o menu Opções da dose de 19:00 e silencia apenas ela
+    await tester.tap(find.byKey(const Key('menu_dose_med-1_19:00')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Silenciar esta dose'));
     await tester.pumpAndSettle();
 
-    expect(find.byTooltip('Ativar alarme da dose'), findsOneWidget);
-    expect(find.byTooltip('Silenciar esta dose'), findsOneWidget);
+    expect(find.textContaining('Alarme silenciado'), findsOneWidget);
 
     // Registra uma dose extra (Quando necessário)
-    await tester.tap(find.text('Registrar dose extra'));
+    final btnExtra = find.byKey(const Key('btn_registrar_dose_extra'));
+    await tester.scrollUntilVisible(btnExtra, 200, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.tap(btnExtra);
     await tester.pumpAndSettle();
 
     expect(find.text('Dipirona SOS'), findsOneWidget);
@@ -318,8 +320,8 @@ void main() {
     // Com estoque 6 e mínimo 5, nenhum banner é exibido
     expect(find.byKey(const ValueKey('banner_estoque_baixo_med-lim')), findsNothing);
 
-    // Marca a dose de 08:00 como tomada -> estoque cai de 6 para 5 (igual ao mínimo)
-    await tester.tap(find.text('Atenolol'));
+    // Marca a dose de 08:00 como tomada via botão explícito -> estoque cai de 6 para 5
+    await tester.tap(find.byKey(const Key('btn_tomei_med-lim_08:00')));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('banner_estoque_baixo_med-lim')), findsOneWidget);

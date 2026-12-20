@@ -9,6 +9,7 @@ class DosesState extends Equatable {
   final List<ItemDoseDia> dosesExtras;
   final List<Medicamento> medicamentosDisponiveis;
   final List<AlertaEstoqueBaixo> alertasEstoque;
+  final String horarioCorteEstimulante;
   final String? errorMessage;
 
   const DosesState({
@@ -18,6 +19,7 @@ class DosesState extends Equatable {
     this.dosesExtras = const [],
     this.medicamentosDisponiveis = const [],
     this.alertasEstoque = const [],
+    this.horarioCorteEstimulante = horarioCorteEstimulantePadrao,
     this.errorMessage,
   });
 
@@ -30,6 +32,7 @@ class DosesState extends Equatable {
     List<ItemDoseDia>? dosesExtras,
     List<Medicamento>? medicamentosDisponiveis,
     List<AlertaEstoqueBaixo>? alertasEstoque,
+    String? horarioCorteEstimulante,
     String? errorMessage,
   }) {
     return DosesState(
@@ -39,6 +42,7 @@ class DosesState extends Equatable {
       dosesExtras: dosesExtras ?? this.dosesExtras,
       medicamentosDisponiveis: medicamentosDisponiveis ?? this.medicamentosDisponiveis,
       alertasEstoque: alertasEstoque ?? this.alertasEstoque,
+      horarioCorteEstimulante: horarioCorteEstimulante ?? this.horarioCorteEstimulante,
       errorMessage: errorMessage,
     );
   }
@@ -51,6 +55,7 @@ class DosesState extends Equatable {
         dosesExtras,
         medicamentosDisponiveis,
         alertasEstoque,
+        horarioCorteEstimulante,
         errorMessage,
       ];
 }

@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/services/alarme_scheduler.dart';
 import '../bloc/alarme_config_bloc.dart';
@@ -87,7 +87,7 @@ class _AlarmeConfigViewState extends State<_AlarmeConfigView> {
             children: [
               Text(
                 'O alarme toca no horário de cada dose, sem limite de adiamentos. '
-                'Você escolhe quando ouvir um som e quando preferir só a notificação.',
+                'Escolha quando ouvir um som e quando preferir só a notificação.',
                 style: theme.textTheme.bodyMedium,
               ),
               const SizedBox(height: 12),
@@ -106,19 +106,20 @@ class _AlarmeConfigViewState extends State<_AlarmeConfigView> {
               const SizedBox(height: 8),
               if (!habilitado) ...[
                 Text(
-                  'O alarme sonoro está desativado. Liga para escolher um som.',
-                  style: theme.textTheme.bodySmall,
+                  'O alarme sonoro está desativado. Ligue para escolher um som.',
+                  style: theme.textTheme.bodySmall?.copyWith(fontSize: 12),
                 ),
               ] else
                 for (final som in sonsAlarmeDisponiveis)
                   ListTile(
                     title: Text(nomesDosSons[som] ?? som),
                     leading: config.som == som
-                        ? const Icon(Icons.check_circle)
+                        ? Icon(Icons.check_circle, color: theme.colorScheme.primary)
                         : const Icon(Icons.radio_button_unchecked),
                     trailing: IconButton(
                       icon: const Icon(Icons.play_arrow),
                       tooltip: 'Ouvir prévia',
+                      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                       onPressed: () => widget.previa.tocar(som),
                     ),
                     onTap: () {
@@ -126,9 +127,7 @@ class _AlarmeConfigViewState extends State<_AlarmeConfigView> {
                       unawaited(widget.previa.tocar(som));
                     },
                   ),
-              const Divider(
-                height: 24,
-              ),
+              const Divider(height: 24),
               Text('Adiamento do alarme', style: theme.textTheme.titleMedium),
               const SizedBox(height: 8),
               Wrap(
@@ -137,6 +136,12 @@ class _AlarmeConfigViewState extends State<_AlarmeConfigView> {
                   final isSelecionado = config.minutosAdiamento == minutos;
                   return ChoiceChip(
                     label: Text('$minutos min'),
+                    labelStyle: TextStyle(
+                      fontWeight: isSelecionado ? FontWeight.w600 : FontWeight.w500,
+                      color: isSelecionado
+                          ? theme.colorScheme.onPrimary
+                          : theme.colorScheme.onSurface,
+                    ),
                     selected: isSelecionado,
                     onSelected: (_) {
                       context
@@ -144,7 +149,8 @@ class _AlarmeConfigViewState extends State<_AlarmeConfigView> {
                           .add(AlterarMinutosAdiamento(minutos));
                     },
                     selectedColor: theme.colorScheme.primary,
-                    backgroundColor: theme.colorScheme.surface,
+                    checkmarkColor: theme.colorScheme.onPrimary,
+                    backgroundColor: theme.colorScheme.surfaceContainerLow,
                   );
                 }).toList(),
               ),
@@ -162,7 +168,7 @@ class _AlarmeConfigViewState extends State<_AlarmeConfigView> {
               if (state.status == AlarmeConfigStatus.erro) ...[
                 const SizedBox(height: 12),
                 Text(
-                  state.erro ?? 'Algo deu errado. Tenta de novo em instantes.',
+                  state.erro ?? 'Algo deu errado. Tente de novo em instantes.',
                   style: TextStyle(color: theme.colorScheme.error),
                 ),
               ],

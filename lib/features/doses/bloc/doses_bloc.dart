@@ -4,6 +4,8 @@ import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../alarme/models/alarme_config.dart';
+import '../../alarme/repositories/alarme_config_repository.dart';
 import '../../medicamentos/domain/estoque_dose_calculator.dart';
 import '../../medicamentos/models/medicamento.dart';
 import '../../medicamentos/repositories/medicamento_repository.dart';
@@ -20,6 +22,7 @@ class DosesBloc extends Bloc<DosesEvent, DosesState> {
   DosesBloc({
     MedicamentoRepository? medicamentoRepository,
     DoseRepository? doseRepository,
+    this.alarmeConfigRepository,
     this.alarmeScheduler,
     DateTime? dataInicial,
   })  : _medicamentoRepository = medicamentoRepository ?? MedicamentoRepositorySqflite(),
@@ -127,6 +130,7 @@ class DosesBloc extends Bloc<DosesEvent, DosesState> {
 
   final MedicamentoRepository _medicamentoRepository;
   final DoseRepository _doseRepository;
+  final AlarmeConfigRepository? alarmeConfigRepository;
   final AlarmeScheduler? alarmeScheduler;
 
   static DateTime _normalizarData(DateTime d) => DateTime(d.year, d.month, d.day);
@@ -161,6 +165,15 @@ class DosesBloc extends Bloc<DosesEvent, DosesState> {
       final dataIso = formatarDataIso(data);
       final medicamentos = await _medicamentoRepository.getAll();
       final registros = await _doseRepository.getByData(dataIso);
+      String horarioCorte = horarioCorteEstimulantePadrao;
+      if (alarmeConfigRepository != null) {
+        try {
+          final cfg = await alarmeConfigRepository!.carregar();
+          horarioCorte = cfg.horarioCorteEstimulante;
+        } catch (_) {
+          // Mantém padrão 17:00 em caso de falha na leitura da config.
+        }
+      }
 
       final Map<String, Medicamento> medPorId = {
         for (final m in medicamentos) m.id: m,
@@ -193,6 +206,7 @@ class DosesBloc extends Bloc<DosesEvent, DosesState> {
               silenciada: registro?.silenciada ?? false,
               registroId: registro?.id,
               extra: false,
+              registradoEm: registro?.registradoEm,
             ),
           );
         }
@@ -219,6 +233,7 @@ class DosesBloc extends Bloc<DosesEvent, DosesState> {
                 status: r.status,
                 registroId: r.id,
                 extra: true,
+                registradoEm: r.registradoEm,
               ),
             );
           }
@@ -249,6 +264,7 @@ class DosesBloc extends Bloc<DosesEvent, DosesState> {
         dosesExtras: extras,
         medicamentosDisponiveis: disponiveis,
         alertasEstoque: alertasEstoque,
+        horarioCorteEstimulante: horarioCorte,
         errorMessage: null,
       ));
     } catch (e) {
