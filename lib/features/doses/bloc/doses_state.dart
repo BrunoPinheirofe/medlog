@@ -23,6 +23,27 @@ class DosesState extends Equatable {
 
   bool get semDosesAgendadas => gruposHorario.isEmpty;
 
+  /// Retorna uma dose já tomada do mesmo [medicamento] no mesmo horário ou turno.
+  ItemDoseDia? encontrarDoseDupla(Medicamento medicamento, TimeOfDay horario) {
+    for (final grupo in gruposHorario) {
+      for (final item in grupo.itens) {
+        if (item.isTomada &&
+            item.medicamento.id == medicamento.id &&
+            mesmoHorarioOuTurno(item.horario, horario)) {
+          return item;
+        }
+      }
+    }
+    for (final extra in dosesExtras) {
+      if (extra.isTomada &&
+          extra.medicamento.id == medicamento.id &&
+          mesmoHorarioOuTurno(extra.horario, horario)) {
+        return extra;
+      }
+    }
+    return null;
+  }
+
   DosesState copyWith({
     DosesStatus? status,
     DateTime? dataSelecionada,

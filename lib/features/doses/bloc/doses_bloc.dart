@@ -8,6 +8,7 @@ import '../../medicamentos/domain/estoque_dose_calculator.dart';
 import '../../medicamentos/models/medicamento.dart';
 import '../../medicamentos/repositories/medicamento_repository.dart';
 import '../../medicamentos/repositories/medicamento_repository_sqflite.dart';
+import '../domain/seguranca_dose_calculator.dart';
 import '../models/registro_dose.dart';
 import '../repositories/dose_repository.dart';
 import '../repositories/dose_repository_sqflite.dart';
@@ -193,6 +194,7 @@ class DosesBloc extends Bloc<DosesEvent, DosesState> {
               silenciada: registro?.silenciada ?? false,
               registroId: registro?.id,
               extra: false,
+              registradoEm: registro?.registradoEm,
             ),
           );
         }
@@ -219,6 +221,7 @@ class DosesBloc extends Bloc<DosesEvent, DosesState> {
                 status: r.status,
                 registroId: r.id,
                 extra: true,
+                registradoEm: r.registradoEm,
               ),
             );
           }

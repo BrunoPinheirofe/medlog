@@ -8,6 +8,7 @@ import '../medicamentos/models/medicamento.dart';
 import '../medicamentos/repositories/medicamento_repository.dart';
 import '../medicamentos/views/detalhe_medicamento_page.dart';
 import 'bloc/doses_bloc.dart';
+import 'domain/seguranca_dose_calculator.dart';
 import 'models/registro_dose.dart';
 import 'repositories/dose_repository.dart';
 
@@ -533,6 +534,24 @@ class _LinhaMedicamentoDose extends StatelessWidget {
                         item.isTomada ? StatusDose.pendente : StatusDose.tomada,
                       ),
                     );
+                  case 'tomar_novamente':
+                    final horaTexto = formatarHoraRegistroDose(
+                      registradoEm: item.registradoEm,
+                      horarioFallback: item.horario,
+                    );
+                    final confirmou = await showAlertaDoseDuplaDialog(
+                      context,
+                      nomeMedicamento: med.nome,
+                      horarioRegistrado: horaTexto,
+                    );
+                    if (confirmou && context.mounted) {
+                      bloc.add(
+                        RegistrarDoseExtraEvent(
+                          med,
+                          horario: TimeOfDay.now(),
+                        ),
+                      );
+                    }
                   case 'pular':
                     bloc.add(
                       AlterarStatusDose(
@@ -563,6 +582,11 @@ class _LinhaMedicamentoDose extends StatelessWidget {
                     item.isTomada ? 'Desmarcar dose' : 'Marcar como tomada',
                   ),
                 ),
+                if (item.isTomada)
+                  const PopupMenuItem(
+                    value: 'tomar_novamente',
+                    child: Text('Tomar novamente'),
+                  ),
                 PopupMenuItem(
                   value: 'pular',
                   child: Text(item.isPulada ? 'Desfazer pular' : 'Pular dose'),
@@ -766,9 +790,26 @@ class _SecaoQuandoNecessario extends StatelessWidget {
                               : med.frequencia.label,
                         ),
                         trailing: const Icon(Icons.add_circle_outline),
-                        onTap: () {
-                          bloc.add(RegistrarDoseExtraEvent(med));
+                        onTap: () async {
+                          final agora = TimeOfDay.now();
+                          final doseExistente = bloc.state.encontrarDoseDupla(
+                            med,
+                            agora,
+                          );
                           Navigator.of(sheetContext).pop();
+                          if (doseExistente != null) {
+                            final horaTexto = formatarHoraRegistroDose(
+                              registradoEm: doseExistente.registradoEm,
+                              horarioFallback: doseExistente.horario,
+                            );
+                            final confirmou = await showAlertaDoseDuplaDialog(
+                              context,
+                              nomeMedicamento: med.nome,
+                              horarioRegistrado: horaTexto,
+                            );
+                            if (!confirmou || !context.mounted) return;
+                          }
+                          bloc.add(RegistrarDoseExtraEvent(med, horario: agora));
                         },
                       );
                     },
@@ -828,4 +869,95 @@ class _EstadoSemDosesCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Exibe aviso em destaque vermelho contra dose dupla (História 2.2 do PRD).
+/// Retorna `true` somente quando o usuário confirma explicitamente.
+Future<bool> showAlertaDoseDuplaDialog(
+  BuildContext context, {
+  required String nomeMedicamento,
+  required String horarioRegistrado,
+}) async {
+  final confirmou = await showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    builder: (dialogContext) {
+      return Dialog(
+        key: const Key('dialog_dose_dupla'),
+        backgroundColor: Colors.red.shade700,
+        insetPadding: const EdgeInsets.all(20),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.warning_rounded,
+                color: Colors.white,
+                size: 56,
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Atenção: possível dose dupla',
+                style: Theme.of(dialogContext).textTheme.titleLarge?.copyWith(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                mensagemAlertaDoseDupla(horarioRegistrado),
+                style: Theme.of(dialogContext).textTheme.titleMedium?.copyWith(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Medicamento: $nomeMedicamento.\nConfirme apenas se você realmente precisa registrar outra dose agora.',
+                style: Theme.of(dialogContext).textTheme.bodyMedium?.copyWith(
+                  color: Colors.white.withValues(alpha: 0.92),
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 24),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      key: const Key('btn_cancelar_dose_dupla'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        side: const BorderSide(color: Colors.white, width: 1.5),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                      ),
+                      onPressed: () => Navigator.of(dialogContext).pop(false),
+                      child: const Text('Cancelar'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton(
+                      key: const Key('btn_confirmar_dose_dupla'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: Colors.red.shade800,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                      ),
+                      onPressed: () => Navigator.of(dialogContext).pop(true),
+                      child: const Text('Confirmar dose'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+  return confirmou ?? false;
 }
