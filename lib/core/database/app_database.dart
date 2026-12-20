@@ -79,7 +79,6 @@ class AppDatabase {
     await _migrateV4ParaV5(db);
     await _migrateV5ParaV6(db);
     await _migrateV6ParaV7(db);
-    await _migrateV7ParaV8(db);
     await _migrateV8ParaV9(db);
   }
 
