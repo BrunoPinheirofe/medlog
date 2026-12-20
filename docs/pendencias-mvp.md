@@ -98,7 +98,7 @@
 
 ## 💡 Melhorias identificadas (fora do PRD)
 
-- **Navegação de datas na tela Hoje** — o `DosesBloc` já recebe uma data, mas a UI só exibe a semana atual; pode ganhar seletor de mês/data livre.
+- **Navegação de datas na tela Hoje ✅ Concluído** — cabeçalho compacto acima da faixa semanal com seletor livre de data/mês (`showDatePicker`), setas de semana anterior/próxima e atalho rápido **Hoje** quando em outro dia.
 - **README atualizado ✅** — agora documenta a arquitetura real (feature-first com BLoC, repositories, SQLite v10 e `image_picker`).
 
 ---

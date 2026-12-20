@@ -21,6 +21,7 @@ class DosesPage extends StatelessWidget {
     this.dataInicial,
     this.medicamentoIdDestaque,
     this.relogioAgora,
+    this.relogioHoje,
   });
 
   final MedicamentoRepository? medicamentoRepository;
@@ -29,6 +30,7 @@ class DosesPage extends StatelessWidget {
   final DateTime? dataInicial;
   final String? medicamentoIdDestaque;
   final TimeOfDay Function()? relogioAgora;
+  final DateTime Function()? relogioHoje;
 
   @override
   Widget build(BuildContext context) {
@@ -43,6 +45,7 @@ class DosesPage extends StatelessWidget {
         medicamentoRepository: medicamentoRepository,
         medicamentoIdDestaque: medicamentoIdDestaque,
         relogioAgora: relogioAgora ?? TimeOfDay.now,
+        relogioHoje: relogioHoje ?? DateTime.now,
       ),
     );
   }
@@ -53,11 +56,13 @@ class _DosesView extends StatelessWidget {
     this.medicamentoRepository,
     this.medicamentoIdDestaque,
     required this.relogioAgora,
+    required this.relogioHoje,
   });
 
   final MedicamentoRepository? medicamentoRepository;
   final String? medicamentoIdDestaque;
   final TimeOfDay Function() relogioAgora;
+  final DateTime Function() relogioHoje;
 
   @override
   Widget build(BuildContext context) {
@@ -83,6 +88,7 @@ class _DosesView extends StatelessWidget {
           children: [
             _CalendarioSemanalStrip(
               dataSelecionada: state.dataSelecionada,
+              dataHoje: relogioHoje(),
               onSelectData: (data) {
                 context.read<DosesBloc>().add(SelectDataDoses(data));
               },
@@ -228,13 +234,29 @@ class _BannerEstoqueBaixo extends StatelessWidget {
 class _CalendarioSemanalStrip extends StatelessWidget {
   const _CalendarioSemanalStrip({
     required this.dataSelecionada,
+    required this.dataHoje,
     required this.onSelectData,
   });
 
   final DateTime dataSelecionada;
+  final DateTime dataHoje;
   final ValueChanged<DateTime> onSelectData;
 
   static const List<String> _letrasDias = ['d', 's', 't', 'q', 'q', 's', 's'];
+  static const List<String> _meses = [
+    'Janeiro',
+    'Fevereiro',
+    'Março',
+    'Abril',
+    'Maio',
+    'Junho',
+    'Julho',
+    'Agosto',
+    'Setembro',
+    'Outubro',
+    'Novembro',
+    'Dezembro',
+  ];
 
   List<DateTime> _diasDaSemana(DateTime base) {
     final offsetDomingo = base.weekday % 7;
@@ -245,77 +267,194 @@ class _CalendarioSemanalStrip extends StatelessWidget {
     );
   }
 
+  bool _mesmoDia(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  Future<void> _abrirSeletorData(BuildContext context) async {
+    final escolhida = await showDatePicker(
+      context: context,
+      initialDate: dataSelecionada,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2100),
+      helpText: 'Ir para uma data',
+      cancelText: 'Cancelar',
+      confirmText: 'Selecionar',
+    );
+    if (escolhida != null) {
+      onSelectData(DateTime(escolhida.year, escolhida.month, escolhida.day));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final dias = _diasDaSemana(dataSelecionada);
+    final hojeNormalizado = DateTime(dataHoje.year, dataHoje.month, dataHoje.day);
+    final estaEmHoje = _mesmoDia(dataSelecionada, hojeNormalizado);
+    final rotuloMes = '${_meses[dataSelecionada.month - 1]} ${dataSelecionada.year}';
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: List.generate(7, (index) {
-          final dia = dias[index];
-          final selecionado =
-              dia.year == dataSelecionada.year &&
-              dia.month == dataSelecionada.month &&
-              dia.day == dataSelecionada.day;
-
-          return Expanded(
-            child: InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: () => onSelectData(dia),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                margin: const EdgeInsets.symmetric(horizontal: 2),
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                decoration: BoxDecoration(
-                  color: selecionado
-                      ? theme.colorScheme.surfaceContainerHighest
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(16),
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              TextButton.icon(
+                key: const Key('btn_selecionar_data_hoje'),
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  foregroundColor: theme.colorScheme.onSurface,
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 ),
-                child: Column(
+                onPressed: () => _abrirSeletorData(context),
+                icon: Icon(
+                  Icons.calendar_month_outlined,
+                  size: 18,
+                  color: theme.colorScheme.primary,
+                ),
+                label: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Container(
-                      width: 26,
-                      height: 26,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: selecionado
-                            ? theme.colorScheme.onSurface
-                            : Colors.transparent,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Text(
-                        _letrasDias[index].toUpperCase(),
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: selecionado
-                              ? theme.colorScheme.surface
-                              : theme.colorScheme.onSurfaceVariant,
-                        ),
+                    Text(
+                      rotuloMes,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      '${dia.day}',
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: selecionado
-                            ? FontWeight.bold
-                            : FontWeight.w500,
-                        color: selecionado
-                            ? theme.colorScheme.onSurface
-                            : theme.colorScheme.onSurfaceVariant,
-                      ),
+                    const SizedBox(width: 2),
+                    Icon(
+                      Icons.arrow_drop_down,
+                      size: 18,
+                      color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ],
                 ),
               ),
-            ),
-          );
-        }),
+              const Spacer(),
+              if (!estaEmHoje)
+                Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: TextButton(
+                    key: const Key('btn_voltar_hoje'),
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      backgroundColor: theme.colorScheme.primaryContainer
+                          .withValues(alpha: 0.55),
+                      foregroundColor: theme.colorScheme.primary,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    onPressed: () => onSelectData(hojeNormalizado),
+                    child: const Text('Hoje'),
+                  ),
+                ),
+              IconButton(
+                key: const Key('btn_semana_anterior'),
+                icon: const Icon(Icons.chevron_left, size: 20),
+                tooltip: 'Semana anterior',
+                visualDensity: VisualDensity.compact,
+                onPressed: () => onSelectData(
+                  DateTime(
+                    dataSelecionada.year,
+                    dataSelecionada.month,
+                    dataSelecionada.day - 7,
+                  ),
+                ),
+              ),
+              IconButton(
+                key: const Key('btn_proxima_semana'),
+                icon: const Icon(Icons.chevron_right, size: 20),
+                tooltip: 'Próxima semana',
+                visualDensity: VisualDensity.compact,
+                onPressed: () => onSelectData(
+                  DateTime(
+                    dataSelecionada.year,
+                    dataSelecionada.month,
+                    dataSelecionada.day + 7,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: List.generate(7, (index) {
+              final dia = dias[index];
+              final selecionado = _mesmoDia(dia, dataSelecionada);
+              final isHoje = _mesmoDia(dia, hojeNormalizado);
+
+              return Expanded(
+                child: Semantics(
+                  button: true,
+                  selected: selecionado,
+                  label: '${dia.day} de ${_meses[dia.month - 1]}'
+                      '${isHoje ? ' (Hoje)' : ''}',
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () => onSelectData(dia),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      margin: const EdgeInsets.symmetric(horizontal: 2),
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      decoration: BoxDecoration(
+                        color: selecionado
+                            ? theme.colorScheme.surfaceContainerHighest
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 26,
+                            height: 26,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: selecionado
+                                  ? theme.colorScheme.onSurface
+                                  : Colors.transparent,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Text(
+                              _letrasDias[index].toUpperCase(),
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: selecionado
+                                    ? theme.colorScheme.surface
+                                    : theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            '${dia.day}',
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: selecionado || isHoje
+                                  ? FontWeight.bold
+                                  : FontWeight.w500,
+                              color: selecionado
+                                  ? theme.colorScheme.onSurface
+                                  : isHoje
+                                  ? theme.colorScheme.primary
+                                  : theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ),
+        ],
       ),
     );
   }

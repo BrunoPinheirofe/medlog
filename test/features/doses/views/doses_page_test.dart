@@ -459,4 +459,45 @@ void main() {
     expect(bannerMaisUrgente, findsNothing);
     expect(bannerMenosUrgente, findsOneWidget);
   });
+
+  testWidgets('Navegação de datas livre: seletor de mês, semanas e botão Hoje', (tester) async {
+    final medRepo = FakeMedicamentoRepository();
+    final doseRepo = FakeDoseRepository(medRepo);
+    final hoje = DateTime(2026, 10, 16);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: DosesPage(
+            medicamentoRepository: medRepo,
+            doseRepository: doseRepo,
+            dataInicial: hoje,
+            relogioHoje: () => hoje,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Em hoje: exibe mês/ano e esconde o botão rápido "Hoje".
+    expect(find.text('Outubro 2026'), findsOneWidget);
+    expect(find.byKey(const Key('btn_voltar_hoje')), findsNothing);
+
+    // Avança para a próxima semana: botão "Hoje" aparece.
+    await tester.tap(find.byKey(const Key('btn_proxima_semana')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('btn_voltar_hoje')), findsOneWidget);
+
+    // Volta para hoje pelo botão rápido.
+    await tester.tap(find.byKey(const Key('btn_voltar_hoje')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('btn_voltar_hoje')), findsNothing);
+
+    // Abre o seletor de data/mês livre e escolhe outra data.
+    await tester.tap(find.byKey(const Key('btn_selecionar_data_hoje')));
+    await tester.pumpAndSettle();
+    expect(find.byType(DatePickerDialog), findsOneWidget);
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+  });
 }
