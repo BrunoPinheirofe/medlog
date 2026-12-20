@@ -11,7 +11,9 @@ import '../../models/medicamento.dart';
 import '../../services/medicamento_foto_service.dart';
 
 class EtapaEstoqueInstrucoes extends StatefulWidget {
-  const EtapaEstoqueInstrucoes({super.key});
+  const EtapaEstoqueInstrucoes({super.key, this.fotoService});
+
+  final MedicamentoFotoService? fotoService;
 
   @override
   State<EtapaEstoqueInstrucoes> createState() => _EtapaEstoqueInstrucoesState();
@@ -21,7 +23,8 @@ class _EtapaEstoqueInstrucoesState extends State<EtapaEstoqueInstrucoes> {
   late final TextEditingController _estoqueAtualController;
   late final TextEditingController _estoqueMinimoController;
   late final TextEditingController _instrucoesController;
-  final MedicamentoFotoService _fotoService = MedicamentoFotoService();
+  late final MedicamentoFotoService _fotoService =
+      widget.fotoService ?? MedicamentoFotoService();
 
   static const List<String> _instrucoesSugeridas = [
     'Em jejum',

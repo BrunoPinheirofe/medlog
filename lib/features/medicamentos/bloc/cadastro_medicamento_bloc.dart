@@ -10,6 +10,7 @@ import '../domain/schedule_calculator.dart';
 import '../models/medicamento.dart';
 import '../repositories/medicamento_repository.dart';
 import '../repositories/medicamento_repository_sqflite.dart';
+import '../services/medicamento_foto_service.dart';
 
 part 'cadastro_medicamento_event.dart';
 part 'cadastro_medicamento_state.dart';
@@ -18,12 +19,16 @@ class CadastroMedicamentoBloc
     extends Bloc<CadastroMedicamentoEvent, CadastroMedicamentoState> {
   final MedicamentoRepository _repository;
   final AlarmeScheduler? alarmeScheduler;
+  final MedicamentoFotoService _fotoService;
+  final Set<String> _fotosParaRemoverAoSalvar = {};
 
   CadastroMedicamentoBloc({
     MedicamentoRepository? repository,
     this.alarmeScheduler,
+    MedicamentoFotoService? fotoService,
     Medicamento? medicamentoInicial,
   })  : _repository = repository ?? MedicamentoRepositorySqflite(),
+        _fotoService = fotoService ?? MedicamentoFotoService(),
         super(
           medicamentoInicial != null
               ? CadastroMedicamentoState.fromMedicamento(medicamentoInicial)
@@ -170,6 +175,10 @@ class CadastroMedicamentoBloc
     });
 
     on<UpdateFoto>((event, emit) {
+      final anterior = state.fotoUrl;
+      if (anterior != null && anterior.trim().isNotEmpty && anterior != event.fotoUrl) {
+        _fotosParaRemoverAoSalvar.add(anterior);
+      }
       emit(state.copyWith(
         fotoUrl: event.fotoUrl,
         clearFotoUrl: event.fotoUrl == null,
@@ -177,6 +186,12 @@ class CadastroMedicamentoBloc
     });
 
     on<UpdateFotoComprimido>((event, emit) {
+      final anterior = state.fotoComprimidoUrl;
+      if (anterior != null &&
+          anterior.trim().isNotEmpty &&
+          anterior != event.fotoComprimidoUrl) {
+        _fotosParaRemoverAoSalvar.add(anterior);
+      }
       emit(state.copyWith(
         fotoComprimidoUrl: event.fotoComprimidoUrl,
         clearFotoComprimidoUrl: event.fotoComprimidoUrl == null,
@@ -209,7 +224,22 @@ class CadastroMedicamentoBloc
       emit(state.copyWith(isSubmitting: true, errorMessage: null));
 
       try {
-        await _repository.save(state.toMedicamento());
+        final salvo = state.toMedicamento();
+        await _repository.save(salvo);
+        final fotosEmUso = {
+          if (salvo.fotoUrl != null && salvo.fotoUrl!.trim().isNotEmpty)
+            salvo.fotoUrl!,
+          if (salvo.fotoComprimidoUrl != null &&
+              salvo.fotoComprimidoUrl!.trim().isNotEmpty)
+            salvo.fotoComprimidoUrl!,
+        };
+        final pendentes = _fotosParaRemoverAoSalvar.toList();
+        _fotosParaRemoverAoSalvar.clear();
+        for (final caminho in pendentes) {
+          if (!fotosEmUso.contains(caminho)) {
+            await _fotoService.removerArquivo(caminho);
+          }
+        }
         // Medição criada/editada muda a agenda de hoje (FR-002).
         unawaited(alarmeScheduler?.reagendarHoje());
         emit(state.copyWith(isSubmitting: false, isSuccess: true));
