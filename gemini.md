@@ -10,21 +10,23 @@ Você atua como um Desenvolvedor Flutter Sênior especializado em aplicativos de
 ## 2. Stack Tecnológica Definitiva
 
 - **Framework:** Flutter.
-- **Banco de Dados Local:** `sqflite` (SQLite).
-- **Gerenciamento de Estado e Injeção de Dependência:** `sqflite`.
+- **Banco de Dados Local:** `sqflite` (SQLite `v10`, com migrations versionadas).
+- **Gerenciamento de Estado e Injeção de Dependência:** `flutter_bloc` (`bloc` + `equatable`) e injeção opcional via construtor nos repositories/services.
 - **Notificações:** `flutter_local_notifications` (focado em agendamento, botões de ação e bypass de "Não Perturbe").
 
-## 3. Padrão Arquitetural: MVVM Modular (Feature-First)
+## 3. Padrão Arquitetural: Feature-First com BLoC
 
-A arquitetura do aplicativo deve ser organizada agrupando os arquivos por **Funcionalidade (Feature)**. Dentro de cada funcionalidade, a separação de responsabilidades deve seguir o padrão **MVVM (Model-View-ViewModel)** complementado por Repositories e Services.
+> **Nota (atualizado em 2026-12-19):** O projeto usa **BLoC (`flutter_bloc`) + Repositories + SQLite `v10`** (sem Riverpod).
+
+A arquitetura do aplicativo é organizada agrupando os arquivos por **Funcionalidade (Feature)**. Dentro de cada funcionalidade, a separação de responsabilidades segue o padrão **BLoC** complementado por Repositories, Domain e Services.
 
 ### Separação de Responsabilidades:
 
 1. **View (Apresentação):**
    - Contém apenas Widgets e Telas do Flutter.
-   - NENHUMA lógica de negócio. Apenas consome o estado do Riverpod (usando `ref.watch`) e envia eventos do usuário (cliques, digitação) para a ViewModel.
-2. **ViewModel (Modelo de Apresentação):**
-   - Classes Providers do Riverpod (`Notifier`, `AsyncNotifier`, etc).
+   - NENHUMA lógica de negócio. Apenas consome o estado via `BlocBuilder`/`BlocConsumer` e envia eventos para o `Bloc`.
+2. **Bloc (Lógica de Apresentação):**
+   - Classes `Bloc<Event, State>` (`flutter_bloc`/`bloc`).
    - Mantém e processa o estado da View. Conecta a View aos Repositories e Services.
 3. **Repository (Acesso a Dados):**
    - Camada que interage EXCLUSIVAMENTE com o banco de dados `sqflite`.
@@ -47,10 +49,13 @@ lib/
     ├── medicamentos/
     │   ├── models/             # MedicamentoModel
     │   ├── repositories/       # MedicamentoRepository (SQL CRUD)
-    │   ├── viewmodels/         # MedicamentoViewModel (Riverpod Notifier)
+    │   ├── bloc/               # MedicamentosBloc / CadastroMedicamentoBloc
     │   └── views/              # Telas e Widgets (Formulário, Lista)
     ├── doses/                  # Feature de registros de tomada do remédio
-    └── checkin/                # Feature do Diário Rápido e Efeitos Colaterais
+    ├── checkin/                # Feature do Diário Rápido e Efeitos Colaterais
+    ├── historico/              # Linha do tempo simples (doses + check-ins)
+    ├── alarme/                 # Configuração e tela do alarme in-app
+    └── configuracoes/          # Alertas críticos, atalho do alarme e privacidade offline
 ```
 
 ## 4. Diretrizes de Geração de Código para a IA
