@@ -1,13 +1,13 @@
 # 📋 Pendências do MVP — MedLog
 
 > Levantamento de funcionalidades pendentes comparando o PRD (`prd_mvp.md`) com o código atual.
-> Atualizado em: 2026-10-17 — branch `feature/gerenciamento-doses` @ `3b61d9a`.
+> Atualizado em: 2026-12-19 — branch `feature/finalizar-mvp`.
 
 ## ✅ O que já está implementado
 
 - Cadastro/edição/exclusão de medicamentos (nome, dosagem, forma, horários, frequência, estoque, instruções).
 - Tela **Hoje** com agenda de doses, silenciamento por dose, doses extras (SOS) e registro de tomada/pulada.
-- Persistência SQLite com migrations (v3: `data_inicio` com backfill) e repositories.
+- Persistência SQLite com migrations versionadas (`v1` até `v10`) e repositories.
 - Filtro de doses por data de início/duração do tratamento (`Medicamento.estaAtivoNaData`).
 - Tela de detalhes com swipe para excluir e desfazer.
 - Temas light/dark (`core/theme`).
@@ -109,9 +109,9 @@ Backend/nuvem, escalonamento de contatos, botão SOS, gráficos complexos/correl
 
 ---
 
-## 🗺️ Ordem sugerida
+## 🗺️ Ordem sugerida (Concluída ✅)
 
-1. **Notificações (2.1)** + **dose dupla (2.2)** — núcleo do produto: lembrete confiável e segurança.
-2. **Baixa e alerta de estoque (1.2, 1.3)** — fecha o Épico 1.
-3. **Check-in (Épico 3)** — desbloqueia o Histórico.
-4. **Histórico + Configurações + estimulante/alertas críticos** — completa as telas do MVP.
+1. ~~**Notificações (2.1)** + **dose dupla (2.2)**~~ — ✅ Concluído.
+2. ~~**Baixa e alerta de estoque (1.2, 1.3)**~~ — ✅ Concluído.
+3. ~~**Check-in (Épico 3)**~~ — ✅ Concluído.
+4. ~~**Histórico + Configurações + estimulante/alertas críticos + fotos (1.1)**~~ — ✅ Concluído na branch `feature/finalizar-mvp`.
