@@ -247,6 +247,11 @@ class _DetalheMedicamentoPageState extends State<DetalheMedicamentoPage> {
                     ? 'Uso contínuo'
                     : 'Temporário (${_medicamento.duracaoDias ?? 7} dias)',
               ),
+              if (_medicamento.estimulante)
+                const _LinhaDetalhe(
+                  rotulo: 'Estimulante',
+                  valor: 'Sim (aviso após as 17:00)',
+                ),
             ],
           ),
           const SizedBox(height: 12),

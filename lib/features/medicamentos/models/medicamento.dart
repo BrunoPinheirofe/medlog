@@ -123,6 +123,7 @@ class Medicamento extends Equatable {
   final double estoqueAtual;
   final int estoqueMinimo;
   final String? fotoUrl;
+  final bool estimulante;
 
   const Medicamento({
     required this.id,
@@ -141,6 +142,7 @@ class Medicamento extends Equatable {
     this.estoqueAtual = 0,
     this.estoqueMinimo = 5,
     this.fotoUrl,
+    this.estimulante = false,
   });
 
   /// Verifica se o tratamento está ativo na [data] (ignorando horas/minutos).
@@ -186,6 +188,7 @@ class Medicamento extends Equatable {
     double? estoqueAtual,
     int? estoqueMinimo,
     String? fotoUrl,
+    bool? estimulante,
   }) {
     return Medicamento(
       id: id ?? this.id,
@@ -204,6 +207,7 @@ class Medicamento extends Equatable {
       estoqueAtual: estoqueAtual ?? this.estoqueAtual,
       estoqueMinimo: estoqueMinimo ?? this.estoqueMinimo,
       fotoUrl: fotoUrl ?? this.fotoUrl,
+      estimulante: estimulante ?? this.estimulante,
     );
   }
 
@@ -225,5 +229,6 @@ class Medicamento extends Equatable {
         estoqueAtual,
         estoqueMinimo,
         fotoUrl,
+        estimulante,
       ];
 }

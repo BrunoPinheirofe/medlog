@@ -20,6 +20,7 @@ class DosesPage extends StatelessWidget {
     this.alarmeScheduler,
     this.dataInicial,
     this.medicamentoIdDestaque,
+    this.relogioAgora,
   });
 
   final MedicamentoRepository? medicamentoRepository;
@@ -27,6 +28,7 @@ class DosesPage extends StatelessWidget {
   final AlarmeScheduler? alarmeScheduler;
   final DateTime? dataInicial;
   final String? medicamentoIdDestaque;
+  final TimeOfDay Function()? relogioAgora;
 
   @override
   Widget build(BuildContext context) {
@@ -40,6 +42,7 @@ class DosesPage extends StatelessWidget {
       child: _DosesView(
         medicamentoRepository: medicamentoRepository,
         medicamentoIdDestaque: medicamentoIdDestaque,
+        relogioAgora: relogioAgora ?? TimeOfDay.now,
       ),
     );
   }
@@ -49,10 +52,12 @@ class _DosesView extends StatelessWidget {
   const _DosesView({
     this.medicamentoRepository,
     this.medicamentoIdDestaque,
+    required this.relogioAgora,
   });
 
   final MedicamentoRepository? medicamentoRepository;
   final String? medicamentoIdDestaque;
+  final TimeOfDay Function() relogioAgora;
 
   @override
   Widget build(BuildContext context) {
@@ -104,12 +109,14 @@ class _DosesView extends StatelessWidget {
                             _CardGrupoHorario(
                               grupo: grupo,
                               medicamentoRepository: medicamentoRepository,
+                              relogioAgora: relogioAgora,
                             ),
                         const SizedBox(height: 12),
                         _SecaoQuandoNecessario(
                           dosesExtras: state.dosesExtras,
                           medicamentosDisponiveis:
                               state.medicamentosDisponiveis,
+                          relogioAgora: relogioAgora,
                         ),
                       ],
                     ),
@@ -315,10 +322,15 @@ class _CalendarioSemanalStrip extends StatelessWidget {
 }
 
 class _CardGrupoHorario extends StatelessWidget {
-  const _CardGrupoHorario({required this.grupo, this.medicamentoRepository});
+  const _CardGrupoHorario({
+    required this.grupo,
+    this.medicamentoRepository,
+    required this.relogioAgora,
+  });
 
   final GrupoHorarioDoses grupo;
   final MedicamentoRepository? medicamentoRepository;
+  final TimeOfDay Function() relogioAgora;
 
   @override
   Widget build(BuildContext context) {
@@ -398,6 +410,7 @@ class _CardGrupoHorario extends StatelessWidget {
               _LinhaMedicamentoDose(
                 item: grupo.itens[i],
                 medicamentoRepository: medicamentoRepository,
+                relogioAgora: relogioAgora,
               ),
             ],
           ],
@@ -408,10 +421,15 @@ class _CardGrupoHorario extends StatelessWidget {
 }
 
 class _LinhaMedicamentoDose extends StatelessWidget {
-  const _LinhaMedicamentoDose({required this.item, this.medicamentoRepository});
+  const _LinhaMedicamentoDose({
+    required this.item,
+    this.medicamentoRepository,
+    required this.relogioAgora,
+  });
 
   final ItemDoseDia item;
   final MedicamentoRepository? medicamentoRepository;
+  final TimeOfDay Function() relogioAgora;
 
   @override
   Widget build(BuildContext context) {
@@ -423,13 +441,24 @@ class _LinhaMedicamentoDose extends StatelessWidget {
     final subtituloPartes = [
       med.descricaoDose.isNotEmpty ? med.descricaoDose : med.forma.label,
       med.frequencia.label,
+      if (med.estimulante) 'Estimulante',
       if (item.isPulada) 'Dose pulada',
       if (item.silenciada) 'Dose silenciada',
     ];
 
     return InkWell(
-      onTap: () {
-        context.read<DosesBloc>().add(ToggleDoseTomada(item));
+      onTap: () async {
+        final bloc = context.read<DosesBloc>();
+        if (!item.isTomada &&
+            med.estimulante &&
+            eHorarioTardioParaEstimulante(relogioAgora())) {
+          final confirmou = await showAlertaEstimulanteDialog(
+            context,
+            nomeMedicamento: med.nome,
+          );
+          if (!confirmou || !context.mounted) return;
+        }
+        bloc.add(ToggleDoseTomada(item));
       },
       child: Padding(
         padding: const EdgeInsets.fromLTRB(18, 12, 8, 12),
@@ -528,6 +557,15 @@ class _LinhaMedicamentoDose extends StatelessWidget {
                 final bloc = context.read<DosesBloc>();
                 switch (acao) {
                   case 'tomar':
+                    if (!item.isTomada &&
+                        med.estimulante &&
+                        eHorarioTardioParaEstimulante(relogioAgora())) {
+                      final confirmou = await showAlertaEstimulanteDialog(
+                        context,
+                        nomeMedicamento: med.nome,
+                      );
+                      if (!confirmou || !context.mounted) return;
+                    }
                     bloc.add(
                       AlterarStatusDose(
                         item,
@@ -535,6 +573,7 @@ class _LinhaMedicamentoDose extends StatelessWidget {
                       ),
                     );
                   case 'tomar_novamente':
+                    final agora = relogioAgora();
                     final horaTexto = formatarHoraRegistroDose(
                       registradoEm: item.registradoEm,
                       horarioFallback: item.horario,
@@ -544,14 +583,22 @@ class _LinhaMedicamentoDose extends StatelessWidget {
                       nomeMedicamento: med.nome,
                       horarioRegistrado: horaTexto,
                     );
-                    if (confirmou && context.mounted) {
-                      bloc.add(
-                        RegistrarDoseExtraEvent(
-                          med,
-                          horario: TimeOfDay.now(),
-                        ),
+                    if (!confirmou || !context.mounted) return;
+                    if (med.estimulante &&
+                        eHorarioTardioParaEstimulante(agora)) {
+                      final confirmouEstimulante =
+                          await showAlertaEstimulanteDialog(
+                        context,
+                        nomeMedicamento: med.nome,
                       );
+                      if (!confirmouEstimulante || !context.mounted) return;
                     }
+                    bloc.add(
+                      RegistrarDoseExtraEvent(
+                        med,
+                        horario: agora,
+                      ),
+                    );
                   case 'pular':
                     bloc.add(
                       AlterarStatusDose(
@@ -616,10 +663,12 @@ class _SecaoQuandoNecessario extends StatelessWidget {
   const _SecaoQuandoNecessario({
     required this.dosesExtras,
     required this.medicamentosDisponiveis,
+    required this.relogioAgora,
   });
 
   final List<ItemDoseDia> dosesExtras;
   final List<Medicamento> medicamentosDisponiveis;
+  final TimeOfDay Function() relogioAgora;
 
   @override
   Widget build(BuildContext context) {
@@ -791,7 +840,7 @@ class _SecaoQuandoNecessario extends StatelessWidget {
                         ),
                         trailing: const Icon(Icons.add_circle_outline),
                         onTap: () async {
-                          final agora = TimeOfDay.now();
+                          final agora = relogioAgora();
                           final doseExistente = bloc.state.encontrarDoseDupla(
                             med,
                             agora,
@@ -808,6 +857,17 @@ class _SecaoQuandoNecessario extends StatelessWidget {
                               horarioRegistrado: horaTexto,
                             );
                             if (!confirmou || !context.mounted) return;
+                          }
+                          if (med.estimulante &&
+                              eHorarioTardioParaEstimulante(agora)) {
+                            final confirmouEstimulante =
+                                await showAlertaEstimulanteDialog(
+                              context,
+                              nomeMedicamento: med.nome,
+                            );
+                            if (!confirmouEstimulante || !context.mounted) {
+                              return;
+                            }
                           }
                           bloc.add(RegistrarDoseExtraEvent(med, horario: agora));
                         },
@@ -956,6 +1016,45 @@ Future<bool> showAlertaDoseDuplaDialog(
             ],
           ),
         ),
+      );
+    },
+  );
+  return confirmou ?? false;
+}
+
+/// Exibe aviso ao tentar tomar medicamento estimulante após as 17:00 (História 2.4).
+Future<bool> showAlertaEstimulanteDialog(
+  BuildContext context, {
+  required String nomeMedicamento,
+}) async {
+  final confirmou = await showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    builder: (dialogContext) {
+      return AlertDialog(
+        key: const Key('dialog_estimulante'),
+        icon: Icon(
+          Icons.bedtime_outlined,
+          color: Colors.amber.shade800,
+          size: 40,
+        ),
+        title: const Text('Atenção ao horário'),
+        content: Text(
+          '$mensagemAlertaEstimulante\n\nMedicamento: $nomeMedicamento.',
+          textAlign: TextAlign.center,
+        ),
+        actions: [
+          TextButton(
+            key: const Key('btn_cancelar_estimulante'),
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            key: const Key('btn_confirmar_estimulante'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Tomar mesmo assim'),
+          ),
+        ],
       );
     },
   );

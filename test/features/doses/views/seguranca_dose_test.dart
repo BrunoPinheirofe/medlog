@@ -113,4 +113,60 @@ void main() {
     expect(medRepo.store[med.id]!.estoqueAtual, 8);
     expect(find.textContaining('Dose extra registrada às'), findsOneWidget);
   });
+
+  testWidgets('Exibe aviso de estimulante após as 17:00 e exige confirmação antes de registrar', (tester) async {
+    const med = Medicamento(
+      id: 'med-est',
+      nome: 'Lisdexanfetamina',
+      forma: FormaMedicamento.capsula,
+      doseValor: 30,
+      doseUnidade: 'mg',
+      frequencia: Frequencia.umaVez,
+      horarios: [TimeOfDay(hour: 8, minute: 0)],
+      estoqueAtual: 20,
+      estoqueMinimo: 5,
+      estimulante: true,
+    );
+    final medRepo = FakeMedicamentoRepository()..store[med.id] = med;
+    final doseRepo = FakeDoseRepository(medRepo);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: DosesPage(
+            medicamentoRepository: medRepo,
+            doseRepository: doseRepo,
+            dataInicial: DateTime(2026, 10, 16),
+            relogioAgora: () => const TimeOfDay(hour: 18, minute: 30),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Toca para marcar tomada após 17:00 -> mostra aviso de sono.
+    await tester.tap(find.text('Lisdexanfetamina'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('dialog_estimulante')), findsOneWidget);
+    expect(
+      find.textContaining(
+        'Tomar este medicamento agora pode atrapalhar seu sono. Tem certeza?',
+      ),
+      findsOneWidget,
+    );
+    expect(medRepo.store[med.id]!.estoqueAtual, 20);
+
+    // Cancela: não marca nem baixa estoque.
+    await tester.tap(find.byKey(const Key('btn_cancelar_estimulante')));
+    await tester.pumpAndSettle();
+    expect(medRepo.store[med.id]!.estoqueAtual, 20);
+
+    // Tenta novamente e confirma.
+    await tester.tap(find.text('Lisdexanfetamina'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('btn_confirmar_estimulante')));
+    await tester.pumpAndSettle();
+    expect(medRepo.store[med.id]!.estoqueAtual, 19);
+  });
 }

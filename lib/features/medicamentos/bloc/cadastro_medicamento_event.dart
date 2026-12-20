@@ -143,4 +143,13 @@ class UpdateFoto extends CadastroMedicamentoEvent {
   List<Object?> get props => [fotoUrl];
 }
 
+class UpdateEstimulante extends CadastroMedicamentoEvent {
+  final bool estimulante;
+
+  const UpdateEstimulante(this.estimulante);
+
+  @override
+  List<Object?> get props => [estimulante];
+}
+
 class SaveMedicamento extends CadastroMedicamentoEvent {}

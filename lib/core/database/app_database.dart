@@ -7,7 +7,7 @@ class AppDatabase {
   AppDatabase._();
 
   static const String databaseName = 'medlog.db';
-  static const int databaseVersion = 7;
+  static const int databaseVersion = 8;
 
   static Future<Database>? _instance;
 
@@ -59,6 +59,7 @@ class AppDatabase {
         estoque_atual REAL NOT NULL DEFAULT 0,
         estoque_minimo INTEGER NOT NULL DEFAULT 5,
         foto_url TEXT,
+        estimulante INTEGER NOT NULL DEFAULT 0,
         criado_em INTEGER NOT NULL,
         atualizado_em INTEGER NOT NULL
       );
@@ -128,6 +129,21 @@ class AppDatabase {
     }
     if (oldVersion < 7 && newVersion >= 7) {
       await _migrateV6ParaV7(db);
+    }
+    if (oldVersion < 8 && newVersion >= 8) {
+      await _migrateV7ParaV8(db);
+    }
+  }
+
+  /// v7→v8: adiciona flag de medicamento estimulante para aviso noturno.
+  static Future<void> _migrateV7ParaV8(Database db) async {
+    final columns = await db.rawQuery('PRAGMA table_info(medicamentos);');
+    if (columns.isEmpty) return;
+    final names = columns.map((c) => c['name'] as String).toSet();
+    if (!names.contains('estimulante')) {
+      await db.execute(
+        'ALTER TABLE medicamentos ADD COLUMN estimulante INTEGER NOT NULL DEFAULT 0;',
+      );
     }
   }
 

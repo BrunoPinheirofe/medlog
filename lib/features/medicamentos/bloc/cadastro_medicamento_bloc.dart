@@ -173,6 +173,10 @@ class CadastroMedicamentoBloc
       emit(state.copyWith(fotoUrl: event.fotoUrl));
     });
 
+    on<UpdateEstimulante>((event, emit) {
+      emit(state.copyWith(estimulante: event.estimulante));
+    });
+
     on<SaveMedicamento>((event, emit) async {
       if (!state.isNomeValido) {
         emit(state.copyWith(

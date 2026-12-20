@@ -242,7 +242,34 @@ class _EtapaEstoqueInstrucoesState extends State<EtapaEstoqueInstrucoes> {
               },
             ),
 
-            const SizedBox(height: 28),
+            const SizedBox(height: 20),
+
+            // Aviso de estimulante (História 2.4)
+            SwitchListTile(
+              key: const Key('switch_estimulante'),
+              contentPadding: EdgeInsets.zero,
+              secondary: Icon(
+                Icons.wb_sunny_outlined,
+                color: state.estimulante
+                    ? Colors.amber.shade800
+                    : theme.colorScheme.onSurfaceVariant,
+              ),
+              title: const Text(
+                'Este remédio é estimulante?',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              subtitle: const Text(
+                'Avisa se você tentar tomar após as 17:00 para não atrapalhar seu sono.',
+              ),
+              value: state.estimulante,
+              onChanged: (valor) {
+                context.read<CadastroMedicamentoBloc>().add(
+                  UpdateEstimulante(valor),
+                );
+              },
+            ),
+
+            const SizedBox(height: 20),
 
             // Card Consolidado de Resumo
             Card(
@@ -308,6 +335,13 @@ class _EtapaEstoqueInstrucoesState extends State<EtapaEstoqueInstrucoes> {
                       _buildLinhaResumo(
                         'Instruções:',
                         state.instrucoes.trim(),
+                        theme,
+                      ),
+                    ],
+                    if (state.estimulante) ...[
+                      _buildLinhaResumo(
+                        'Atenção:',
+                        'Estimulante (aviso após as 17:00)',
                         theme,
                       ),
                     ],
