@@ -278,17 +278,20 @@ void main() {
 
     // Seleciona 14/10 (antes do início): não deve aparecer
     await tester.tap(find.text('14'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Amoxicilina'), findsNothing);
 
     // Seleciona 16/10 (2º e último dia): aparece
     await tester.tap(find.text('16'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Amoxicilina'), findsOneWidget);
 
     // Seleciona 17/10 (após os 2 dias de duração): não deve aparecer
     await tester.tap(find.text('17'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Amoxicilina'), findsNothing);
   });
 
@@ -477,7 +480,8 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
 
     // Em hoje: exibe mês/ano e esconde o botão rápido "Hoje".
     expect(find.text('Outubro 2026'), findsOneWidget);
@@ -485,19 +489,23 @@ void main() {
 
     // Avança para a próxima semana: botão "Hoje" aparece.
     await tester.tap(find.byKey(const Key('btn_proxima_semana')));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.byKey(const Key('btn_voltar_hoje')), findsOneWidget);
 
     // Volta para hoje pelo botão rápido.
     await tester.tap(find.byKey(const Key('btn_voltar_hoje')));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.byKey(const Key('btn_voltar_hoje')), findsNothing);
 
     // Abre o seletor de data/mês livre e escolhe outra data.
     await tester.tap(find.byKey(const Key('btn_selecionar_data_hoje')));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.byType(DatePickerDialog), findsOneWidget);
     await tester.tap(find.text('Cancelar'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
   });
 }

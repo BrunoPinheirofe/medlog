@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/services/alarme_scheduler.dart';
+import '../../core/widgets/mascote_coruja.dart';
 import '../medicamentos/domain/estoque_dose_calculator.dart';
 import '../medicamentos/domain/schedule_calculator.dart';
 import '../medicamentos/models/medicamento.dart';
@@ -1042,10 +1043,21 @@ class _EstadoSemDosesCard extends StatelessWidget {
         padding: const EdgeInsets.all(24),
         child: Column(
           children: [
-            Icon(
-              Icons.event_note_outlined,
-              size: 44,
-              color: theme.colorScheme.primary,
+            ValueListenableBuilder<bool>(
+              valueListenable: MascoteController.habilitado,
+              builder: (context, habilitado, _) {
+                if (!habilitado) {
+                  return Icon(
+                    Icons.event_note_outlined,
+                    size: 44,
+                    color: theme.colorScheme.primary,
+                  );
+                }
+                return const MascoteCoruja(
+                  key: Key('mascote_vazio_hoje'),
+                  tamanho: 96,
+                );
+              },
             ),
             const SizedBox(height: 12),
             Text(

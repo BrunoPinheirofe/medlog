@@ -164,7 +164,8 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.text('Seu histórico começa aqui'), findsOneWidget);
   });
@@ -200,7 +201,8 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.text('Bupropiona'), findsNothing);
     expect(find.text('Seu histórico começa aqui'), findsOneWidget);

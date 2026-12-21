@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/mascote_coruja.dart';
+
 import '../../core/services/alarme_scheduler.dart';
 import '../../core/theme/app_theme.dart';
 import 'bloc/medicamentos_bloc.dart';
@@ -71,10 +73,21 @@ class _MedicamentosView extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    Icons.medication_outlined,
-                    size: 56,
-                    color: Theme.of(context).colorScheme.primary,
+                  ValueListenableBuilder<bool>(
+                    valueListenable: MascoteController.habilitado,
+                    builder: (context, habilitado, _) {
+                      if (!habilitado) {
+                        return Icon(
+                          Icons.medication_outlined,
+                          size: 56,
+                          color: Theme.of(context).colorScheme.primary,
+                        );
+                      }
+                      return const MascoteCoruja(
+                        key: Key('mascote_vazio_medicamentos'),
+                        tamanho: 112,
+                      );
+                    },
                   ),
                   const SizedBox(height: 16),
                   Text(

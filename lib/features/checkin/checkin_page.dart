@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/mascote_coruja.dart';
 import 'bloc/checkin_bloc.dart';
 import 'bloc/checkin_event.dart';
 import 'bloc/checkin_state.dart';
@@ -106,7 +107,15 @@ class _CheckinViewState extends State<_CheckinView> {
               SnackBar(
                 content: Row(
                   children: [
-                    Icon(Icons.check_circle_outline, color: colors.sucessoTexto),
+                    if (MascoteController.habilitado.value)
+                      const MascoteCoruja(
+                        tamanho: 32,
+                        humor: HumorMascote.happy,
+                        animar: false,
+                        permitirToque: false,
+                      )
+                    else
+                      Icon(Icons.check_circle_outline, color: colors.sucessoTexto),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(

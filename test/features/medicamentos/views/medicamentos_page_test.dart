@@ -46,7 +46,8 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(home: MedicamentosPage(repository: FakeMedicamentoRepository())),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.textContaining('Nenhum remédio cadastrado'), findsOneWidget);
     expect(find.text('Cadastrar primeiro remédio'), findsOneWidget);

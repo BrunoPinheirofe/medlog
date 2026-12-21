@@ -1,6 +1,8 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/mascote_coruja.dart';
+
 import '../../checkin/models/checkin.dart';
 import '../../checkin/models/metricas_checkin.dart';
 import '../../checkin/repositories/checkin_repository.dart';
@@ -74,10 +76,21 @@ class _HistoricoView extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    Icons.history_outlined,
-                    size: 56,
-                    color: theme.colorScheme.outline,
+                  ValueListenableBuilder<bool>(
+                    valueListenable: MascoteController.habilitado,
+                    builder: (context, habilitado, _) {
+                      if (!habilitado) {
+                        return Icon(
+                          Icons.history_outlined,
+                          size: 56,
+                          color: theme.colorScheme.outline,
+                        );
+                      }
+                      return const MascoteCoruja(
+                        key: Key('mascote_vazio_historico'),
+                        tamanho: 112,
+                      );
+                    },
                   ),
                   const SizedBox(height: 16),
                   Text(

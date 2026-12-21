@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/services/alarme_scheduler.dart';
+import '../../../core/widgets/mascote_coruja.dart';
 import '../../alarme/bloc/alarme_config_bloc.dart';
 import '../../alarme/repositories/alarme_config_repository.dart';
 import '../../alarme/repositories/alarme_config_repository_sqflite.dart';
@@ -145,6 +146,52 @@ class _ConfiguracoesView extends StatelessWidget {
                   style: TextStyle(color: theme.colorScheme.error),
                 ),
               ],
+              const SizedBox(height: 24),
+              Text(
+                'Mascote',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Card(
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  side: BorderSide(
+                    color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
+                  ),
+                ),
+                child: ValueListenableBuilder<bool>(
+                  valueListenable: MascoteController.habilitado,
+                  builder: (context, habilitado, _) {
+                    return SwitchListTile(
+                      key: const Key('switch_mascote_animado'),
+                      secondary: habilitado
+                          ? const MascoteCoruja(
+                              tamanho: 36,
+                              animar: false,
+                              permitirToque: false,
+                            )
+                          : Icon(
+                              Icons.pets_outlined,
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                      title: const Text(
+                        'Mostrar corujinha animada',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      subtitle: const Text(
+                        'Aparece nos estados vazios e dá espiadinhas discretas pelo app.',
+                      ),
+                      value: habilitado,
+                      onChanged: (valor) {
+                        MascoteController.habilitado.value = valor;
+                      },
+                    );
+                  },
+                ),
+              ),
               const SizedBox(height: 24),
               Text(
                 'Privacidade',

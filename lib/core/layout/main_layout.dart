@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../services/alarme_inapp_service.dart';
+import '../widgets/mascote_coruja.dart';
 import '../../features/checkin/checkin_page.dart';
 import '../../features/configuracoes/views/configuracoes_page.dart';
 import '../../features/doses/doses_page.dart';
@@ -102,7 +103,16 @@ class _MainLayoutState extends State<MainLayout> {
           ),
         ],
       ),
-      body: pages[_currentIndex],
+      body: Stack(
+        children: [
+          pages[_currentIndex],
+          MascoteEspiandoOverlay(
+            visivel: _currentIndex != 1,
+            tamanho: 74,
+            margemInferior: 12,
+          ),
+        ],
+      ),
       floatingActionButton: _currentIndex == 1
           ? FloatingActionButton.extended(
               key: const Key('fab_novo_remedio'),
